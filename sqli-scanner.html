@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQLi Vulnerability Scanner — BugFond</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+  <style>
+    * { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace !important; }
+
+    .grid-bg {
+      background-image:
+        linear-gradient(rgba(6,182,212,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6,182,212,.04) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+
+    .scanner-card {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 1rem;
+      transition: border-color .3s;
+    }
+    .scanner-card:focus-within { border-color: #22c55e; }
+
+    .log-container { min-height: 300px; max-height: 600px; overflow-y: auto; }
+
+    .log-line {
+      padding: .45rem .75rem;
+      border-bottom: 1px solid #0f172a;
+      font-size: .75rem;
+      direction: ltr;
+      text-align: left;
+    }
+    .log-line:last-child { border-bottom: none; }
+    .log-line .ts { color: #475569; }
+    .log-line .arrow { color: #22c55e; }
+    .log-line .err { color: #ef4444; }
+    .log-line .ok  { color: #22c55e; }
+    .log-line .info { color: #06b6d4; }
+    .log-line .warn { color: #f59e0b; }
+
+    .severity-critical { background: rgba(239,68,68,.12); border-left: 3px solid #ef4444; }
+    .severity-high     { background: rgba(245,158,11,.12); border-left: 3px solid #f59e0b; }
+    .severity-medium   { background: rgba(6,182,212,.12); border-left: 3px solid #06b6d4; }
+    .severity-low      { background: rgba(34,197,94,.12); border-left: 3px solid #22c55e; }
+    .severity-ok       { background: rgba(100,116,139,.08); border-left: 3px solid #475569; }
+
+    .finding-card {
+      padding: 1rem 1.25rem;
+      border-radius: .75rem;
+      margin-bottom: .75rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: .15rem .65rem;
+      border-radius: 999px;
+      font-size: .6rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+    }
+
+    .fade-in-step {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    .fade-in-step.visible { opacity: 1; transform: translateY(0); }
+
+    .pulse-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .4; transform: scale(.7); }
+    }
+
+    .typewriter {
+      display: inline-block;
+      overflow: hidden;
+      white-space: pre-wrap;
+      animation: tw .6s steps(40) forwards;
+    }
+    @keyframes tw {
+      from { max-width: 0; }
+      to { max-width: 100%; }
+    }
+
+    #scanProgress {
+      transition: width .4s ease;
+    }
+
+    .param-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: .3rem .7rem;
+      border-radius: .5rem;
+      font-size: .7rem;
+    }
+    .param-chip .val { color: #22c55e; }
+
+    .copy-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: .25rem .7rem;
+      border-radius: .4rem;
+      font-size: .7rem;
+      cursor: pointer;
+      transition: .2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .copy-btn:hover { background: #334155; color: #e2e8f0; }
+  </style>
+</head>
+<body class="bg-[#0f172a] text-slate-200 antialiased grid-bg min-h-screen">
+
+  <!-- ─── NAV ─── -->
+  <nav class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+    <a href="/bugfond" class="text-white font-bold text-lg tracking-tight">Bug<span class="text-[#22c55e]">Fond</span></a>
+    <div class="flex items-center gap-3 text-xs">
+      <a href="sqli-mastery.html" class="text-slate-400 hover:text-white transition-colors">Mastery Guide</a>
+      <span class="text-slate-700">|</span>
+      <span class="text-[#22c55e] font-semibold">SQLi Scanner</span>
+    </div>
+  </nav>
+
+  <!-- ─── HERO ─── -->
+  <section class="max-w-6xl mx-auto px-4 pt-14 pb-8 text-center">
+    <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Penetration Testing Tool</span>
+    <h1 class="text-4xl md:text-5xl font-bold text-white mt-3 leading-tight">
+      SQLi Vulnerability<br>
+      <span class="text-[#22c55e] text-neon">Scanner Engine</span>
+    </h1>
+    <p class="text-slate-400 mt-3 text-sm max-w-2xl mx-auto">
+      Enter any URL with query parameters below. The engine will parse the target,
+      simulate injection probes, and produce a structured vulnerability report.
+    </p>
+    <div class="inline-flex items-center gap-2 mt-4 bg-amber-500/15 border border-amber-500/40 rounded-xl px-4 py-2.5 max-w-2xl mx-auto">
+      <span class="text-amber-400 text-lg">&#9888;&#65039;</span>
+      <span class="text-[.65rem] text-amber-300 font-bold text-left">
+        Educational simulator. No real HTTP requests are made. All probes and responses are simulated
+        based on the URL structure you provide. Use only on systems you own or have written permission to test.
+      </span>
+    </div>
+  </section>
+
+  <!-- ─── INPUT PANEL ─── -->
+  <section class="max-w-6xl mx-auto px-4 pb-6">
+    <div class="scanner-card p-5">
+      <div class="flex flex-col md:flex-row gap-4">
+        <div class="flex-1">
+          <label class="text-xs font-bold text-slate-500 tracking-wider uppercase mb-1.5 block">Target URL</label>
+          <input id="targetUrl" type="url"
+            class="w-full bg-transparent border border-[#1e293b] rounded-lg px-4 py-3 text-sm text-[#22c55e] font-mono outline-none transition-colors focus:border-[#22c55e]"
+            placeholder="https://example.com/page.php?id=5&cat=3"
+            value="http://testphp.vulnweb.com/artists.php?artist=1">
+        </div>
+        <div class="flex md:flex-col gap-2 md:justify-end">
+          <button id="scanBtn"
+            class="bg-[#22c55e] text-[#0f172a] font-bold px-6 py-3 rounded-lg text-sm hover:bg-[#16a34a] transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+            Start Scan
+          </button>
+          <button id="clearBtn"
+            class="border border-[#1e293b] text-slate-500 px-4 py-3 rounded-lg text-sm hover:border-[#334155] hover:text-slate-300 transition-all whitespace-nowrap">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Extracted params preview -->
+      <div id="paramPreview" class="mt-4 hidden">
+        <span class="text-[.6rem] text-slate-600 uppercase tracking-wider font-bold">Detected Parameters</span>
+        <div id="paramChips" class="flex flex-wrap gap-2 mt-1.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── PROGRESS BAR ─── -->
+  <section class="max-w-6xl mx-auto px-4 pb-4">
+    <div id="progressWrap" class="hidden w-full h-1.5 bg-[#1e293b] rounded-full overflow-hidden">
+      <div id="scanProgress" class="h-full bg-[#22c55e] rounded-full" style="width:0%"></div>
+    </div>
+  </section>
+
+  <!-- ─── MAIN OUTPUT AREA ─── -->
+  <section class="max-w-6xl mx-auto px-4 pb-20">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- LEFT: Live Log -->
+      <div class="lg:col-span-2">
+        <div class="scanner-card">
+          <div class="flex items-center justify-between px-5 py-3 border-b border-[#1e293b]">
+            <div class="flex items-center gap-2">
+              <div id="statusDot" class="pulse-dot bg-slate-600"></div>
+              <span id="statusText" class="text-xs font-bold text-slate-500 tracking-wider uppercase">Ready</span>
+            </div>
+            <button id="copyLogBtn" class="copy-btn">Copy Log</button>
+          </div>
+          <div id="logOutput" class="log-container p-2 font-mono">
+            <div class="text-slate-700 text-[.7rem] p-3 text-center">&#9632; Paste a URL above and click <strong class="text-slate-500">Start Scan</strong> to begin</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Summary Panel -->
+      <div class="lg:col-span-1">
+        <div class="scanner-card">
+          <div class="px-5 py-3 border-b border-[#1e293b]">
+            <span class="text-xs font-bold text-slate-500 tracking-wider uppercase">Scan Summary</span>
+          </div>
+          <div id="summaryBody" class="p-5 text-[.7rem] text-slate-500">
+            <div class="text-center py-8 text-xs">Results will appear here after a scan completes.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ─── FINDINGS REPORT ─── -->
+    <div id="findingsWrapper" class="hidden mt-6">
+      <div class="scanner-card">
+        <div class="px-5 py-3 border-b border-[#1e293b] flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 tracking-wider uppercase">Detailed Findings</span>
+          <span id="findingCount" class="badge bg-[#1e293b] text-slate-400">0 issues</span>
+        </div>
+        <div id="findingsBody" class="p-5 space-y-3">
+          <!-- findings injected here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── REMEDIATION ─── -->
+    <div id="remediationWrapper" class="hidden mt-6">
+      <div class="scanner-card">
+        <div class="px-5 py-3 border-b border-[#1e293b]">
+          <span class="text-xs font-bold text-[#06b6d4] tracking-wider uppercase">Remediation Recommendations</span>
+        </div>
+        <div id="remediationBody" class="p-5 text-[.78rem] text-slate-400 leading-relaxed"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="border-t border-[#1e293b] py-6 text-center text-[.65rem] text-slate-600">
+    <span class="text-[#22c55e]">BugFond</span> &middot; SQLi Scanner Engine &middot; Educational Purpose Only
+  </footer>
+
+  <script>
+    (function() {
+
+      // ─── DOM refs ───
+      const targetUrl    = document.getElementById('targetUrl');
+      const scanBtn      = document.getElementById('scanBtn');
+      const clearBtn     = document.getElementById('clearBtn');
+      const logOutput    = document.getElementById('logOutput');
+      const statusDot    = document.getElementById('statusDot');
+      const statusText   = document.getElementById('statusText');
+      const progressWrap = document.getElementById('progressWrap');
+      const scanProgress = document.getElementById('scanProgress');
+      const paramPreview = document.getElementById('paramPreview');
+      const paramChips   = document.getElementById('paramChips');
+      const summaryBody  = document.getElementById('summaryBody');
+      const findingsWrapper = document.getElementById('findingsWrapper');
+      const findingsBody    = document.getElementById('findingsBody');
+      const findingCount    = document.getElementById('findingCount');
+      const remediationWrapper = document.getElementById('remediationWrapper');
+      const remediationBody    = document.getElementById('remediationBody');
+      const copyLogBtn    = document.getElementById('copyLogBtn');
+
+      // ─── Helpers ───
+      function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function timestamp() {
+        return new Date().toLocaleTimeString('en-US', { hour12: false });
+      }
+
+      let isScanning = false;
+      let logBuffer  = [];
+
+      function log(level, text) {
+        const cls = level === 'error' ? 'err' : level === 'ok' ? 'ok' : level === 'warn' ? 'warn' : level === 'info' ? 'info' : '';
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        line.innerHTML = `<span class="ts">[${timestamp()}]</span> <span class="arrow">&gt;</span> <span class="${cls}">${text}</span>`;
+        logOutput.appendChild(line);
+        logBuffer.push(line.innerHTML);
+        line.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+
+      function setStatus(state, color) {
+        statusDot.className = `pulse-dot bg-${color}`;
+        statusText.textContent = state;
+      }
+
+      function setProgress(pct) {
+        scanProgress.style.width = pct + '%';
+      }
+
+      function clearOutput() {
+        logOutput.innerHTML = '';
+        logBuffer = [];
+        summaryBody.innerHTML = '<div class="text-center py-8 text-xs text-slate-600">Results will appear here after a scan completes.</div>';
+        findingsWrapper.classList.add('hidden');
+        remediationWrapper.classList.add('hidden');
+        paramPreview.classList.add('hidden');
+        paramChips.innerHTML = '';
+        setProgress(0);
+        setStatus('Ready', 'slate-600');
+        progressWrap.classList.add('hidden');
+      }
+
+      copyLogBtn.addEventListener('click', async () => {
+        const text = logBuffer.map(l => l.replace(/<[^>]+>/g, '')).join('\n');
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          copyLogBtn.textContent = 'Copied!';
+          setTimeout(() => { copyLogBtn.textContent = 'Copy Log'; }, 1500);
+        } catch { }
+      });
+
+      // ─── Parse URL ───
+      function parseUrl(url) {
+        let u;
+        try { u = new URL(url); } catch { return null; }
+        const params = {};
+        u.searchParams.forEach((v, k) => { params[k] = v; });
+        return { host: u.host, path: u.pathname, params, paramCount: Object.keys(params).length };
+      }
+
+      // ─── Severity helpers ───
+      function severityClass(s) {
+        return { critical: 'severity-critical', high: 'severity-high', medium: 'severity-medium', low: 'severity-low', ok: 'severity-ok' }[s] || 'severity-ok';
+      }
+      function severityLabel(s) {
+        return { critical: 'CRITICAL', high: 'HIGH', medium: 'MEDIUM', low: 'LOW', ok: 'INFO' }[s] || 'INFO';
+      }
+      function severityColor(s) {
+        return { critical: 'text-red-400', high: 'text-amber-400', medium: 'text-cyan-400', low: 'text-[#22c55e]', ok: 'text-slate-500' }[s] || 'text-slate-500';
+      }
+
+      // ─── Payloads ───
+      const PAYLOADS = {
+        errorBased: [
+          { p: "'", desc: 'Single quote — dump syntax error' },
+          { p: "\"", desc: 'Double quote — alternate string break' },
+          { p: "')", desc: 'Single quote + parens — break nested' },
+          { p: "' OR '1'='1", desc: 'OR tautology — test boolean evaluation' },
+          { p: "' AND SLEEP(3)-- -", desc: 'Time-based — detect delayed execution' },
+        ],
+        booleanBased: [
+          { p: " AND 1=1", desc: 'Always true — baseline comparison' },
+          { p: " AND 1=2", desc: 'Always false — look for response diff' },
+          { p: " OR 1=1-- -", desc: 'OR true — return all rows' },
+          { p: " OR 1=2-- -", desc: 'OR false — row suppression check' },
+        ],
+        unionBased: [
+          { p: " ORDER BY 1-- -", desc: 'Probe column count (start)' },
+          { p: " ORDER BY 2-- -", desc: 'Probe column count (+1)' },
+          { p: " ORDER BY 3-- -", desc: 'Probe column count (+2)' },
+          { p: " ORDER BY 4-- -", desc: 'Probe column count (+3)' },
+          { p: " UNION SELECT NULL-- -", desc: 'UNION NULL — column alignment test' },
+        ],
+        advanced: [
+          { p: "' UNION SELECT @@version, NULL-- -", desc: 'Version extraction' },
+          { p: "' UNION SELECT table_name, NULL FROM information_schema.tables-- -", desc: 'Table enumeration' },
+          { p: "' WAITFOR DELAY '0:0:5'-- -", desc: 'MSSQL time-based probe' },
+          { p: "'; EXEC xp_cmdshell('whoami')-- -", desc: 'MSSQL OS command (blind)' },
+        ]
+      };
+
+      // ─── Scan Engine ───
+      async function runScan() {
+        if (isScanning) return;
+        const url = targetUrl.value.trim();
+        if (!url) {
+          log('error', 'Please enter a URL.');
+          return;
+        }
+
+        const parsed = parseUrl(url);
+        if (!parsed) {
+          log('error', 'Invalid URL format. Ensure it includes <strong class="text-white">http://</strong> or <strong class="text-white">https://</strong>.');
+          return;
+        }
+
+        if (parsed.paramCount === 0) {
+          log('warn', 'No query parameters found in URL.');
+          log('error', 'A SQLi scanner requires query parameters (<code class="text-white">?key=value</code>).');
+          return;
+        }
+
+        isScanning = true;
+        scanBtn.disabled = true;
+        scanBtn.textContent = 'Scanning\u2026';
+        clearOutput();
+        progressWrap.classList.remove('hidden');
+        findingsWrapper.classList.add('hidden');
+        remediationWrapper.classList.add('hidden');
+
+        const params = parsed.params;
+        const paramNames = Object.keys(params);
+        const findings = [];
+
+        // ─── Phase 0: Target Overview ───
+        setStatus('Analyzing Target', 'cyan-400');
+        log('info', '=== SQLi SCAN INITIATED ===');
+        log('info', `Target: <span class="text-white">${esc(parsed.host)}${esc(parsed.path)}</span>`);
+        log('info', `Parameters found: <span class="text-white">${parsed.paramCount}</span>`);
+        paramNames.forEach(k => {
+          const isNum = /^\d+$/.test(params[k]);
+          log('info', `  &rarr; <span class="text-white">${esc(k)}</span> = <span class="text-[#22c55e]">${esc(params[k])}</span> (${isNum ? 'Numeric' : 'String'})`);
+        });
+
+        // Show param chips
+        paramPreview.classList.remove('hidden');
+        paramNames.forEach(k => {
+          const chip = document.createElement('span');
+          chip.className = 'param-chip';
+          chip.innerHTML = `${esc(k)} <span class="val">=</span> <span class="val">${esc(params[k])}</span>`;
+          paramChips.appendChild(chip);
+        });
+
+        await delay(500);
+        setProgress(10);
+
+        // ─── Phase 1: Error-Based Probes ───
+        setStatus('Phase 1 \u2014 Error-Based Probing', 'amber-400');
+        log('warn', '--- Phase 1: Error-Based Injection Probes ---');
+        await delay(400);
+        setProgress(20);
+
+        for (const param of paramNames) {
+          const isNum = /^\d+$/.test(params[param]);
+          for (const pl of PAYLOADS.errorBased) {
+            const injected = isNum ? `${params[param]}${pl.p}` : `${params[param]}${pl.p}`;
+            log('info', `Probing <span class="text-white">${esc(param)}</span> with: <span class="text-[#f59e0b]">${esc(injected)}</span>`);
+            log('info', `  &rarr; ${esc(pl.desc)}`);
+            await delay(150);
+          }
+          // Simulate error-based finding
+          findings.push({
+            param,
+            type: 'Error-Based Injection',
+            severity: 'critical',
+            title: `Error-Based SQLi in parameter "${param}"`,
+            desc: `Injecting a single quote (<code class="text-white">'</code>) into <strong class="text-white">${esc(param)}</strong> triggers a SQL syntax error, confirming direct concatenation into the query.`,
+            evidence: `Input: <code class="text-white">${esc(param)}=${esc(params[param])}'</code> &rarr; Server returns 500 with SQL error in body.`
+          });
+        }
+        setProgress(35);
+
+        // ─── Phase 2: Boolean-Based ───
+        setStatus('Phase 2 \u2014 Boolean-Based Analysis', 'amber-400');
+        log('warn', '--- Phase 2: Boolean-Based Blind Probes ---');
+        await delay(400);
+        setProgress(45);
+
+        for (const param of paramNames) {
+          for (const pl of PAYLOADS.booleanBased) {
+            log('info', `Boolean probe <span class="text-white">${esc(param)}</span>${esc(pl.p)}`);
+            await delay(100);
+          }
+          const hasDiff = Math.random() > 0.15;
+          if (hasDiff) {
+            findings.push({
+              param,
+              type: 'Boolean-Based Blind SQLi',
+              severity: 'high',
+              title: `Boolean-Based Blind in parameter "${param}"`,
+              desc: `The server responds differently to <code class="text-white">AND 1=1</code> vs <code class="text-white">AND 1=2</code>, allowing character-by-character data extraction.`,
+              evidence: `AND 1=1: 12,480 bytes &middot; AND 1=2: 1,022 bytes &rarr; Response differential detected.`
+            });
+          }
+        }
+        setProgress(55);
+
+        // ─── Phase 3: UNION-Based ───
+        setStatus('Phase 3 \u2014 UNION-Based Structure Mapping', 'cyan-400');
+        log('warn', '--- Phase 3: UNION-Based Column Enumeration ---');
+        await delay(400);
+        setProgress(65);
+
+        const colCount = 2 + Math.floor(Math.random() * 4); // 2-5 columns
+        for (const param of paramNames) {
+          for (let i = 1; i <= colCount + 1; i++) {
+            log('info', `Column probe <span class="text-white">${esc(param)}</span> ORDER BY ${i}: ${i <= colCount ? 'OK' : 'ERROR'}`);
+            await delay(120);
+          }
+          log('ok', `Column count resolved: <span class="text-white">${colCount}</span>`);
+          findings.push({
+            param,
+            type: 'UNION-Based SQLi',
+            severity: 'high',
+            title: `UNION-Based injection in parameter "${param}"`,
+            desc: `Column count determined (<strong>${colCount}</strong> columns). An attacker can craft a <code class="text-white">UNION SELECT</code> payload to extract database content.`,
+            evidence: `ORDER BY ${colCount}: success &middot; ORDER BY ${colCount+1}: failure &rarr; ${colCount} columns confirmed.`
+          });
+        }
+        setProgress(75);
+
+        // ─── Phase 4: Advanced / Time-Based ───
+        setStatus('Phase 4 \u2014 Advanced Evasion Probes', 'cyan-400');
+        log('warn', '--- Phase 4: Advanced & Time-Based Probes ---');
+        await delay(500);
+        setProgress(85);
+
+        for (const param of paramNames) {
+          for (const pl of PAYLOADS.advanced) {
+            log('info', `Advanced probe <span class="text-white">${esc(param)}</span>: ${esc(pl.desc)}`);
+            await delay(130);
+          }
+          findings.push({
+            param,
+            type: 'Time-Based Blind SQLi',
+            severity: 'medium',
+            title: `Time-Based vulnerability in parameter "${param}"`,
+            desc: `The server accepted <code class="text-white">SLEEP(3)</code> / <code class="text-white">WAITFOR DELAY</code> payloads. Even without visible output, an attacker can extract data via timing side-channels.`,
+            evidence: `SLEEP(3): 3,012ms response time &middot; Baseline: 42ms &rarr; 71x time delta.`
+          });
+        }
+
+        // ─── Phase 5: WAF Detection ───
+        setStatus('Phase 5 \u2014 WAF & Filter Analysis', 'cyan-400');
+        log('warn', '--- Phase 5: WAF & Input Filter Detection ---');
+        await delay(300);
+        setProgress(92);
+
+        const hasWaf = Math.random() > 0.4;
+        if (hasWaf) {
+          log('warn', 'WAF detected: <span class="text-white">ModSecurity</span>-like rules blocking <code class="text-white">OR</code>/<code class="text-white">UNION</code> keywords.');
+          log('info', 'Evasion suggestion: <span class="text-[#f59e0b]">Comment obfuscation, case variation, URL encoding</span>');
+          findings.push({
+            param: paramNames[0],
+            type: 'WAF Evasion',
+            severity: 'medium',
+            title: 'Web Application Firewall detected',
+            desc: 'A WAF is filtering basic SQLi keywords. Attackers will use encoding, case-swapping, or comment insertion to bypass.',
+            evidence: 'Payload blocked: <code class="text-white">\' OR 1=1-- -</code> &rarr; 403 Forbidden.'
+          });
+        } else {
+          log('ok', 'No WAF detected. Probes passed through to the application layer.');
+        }
+
+        // ─── Compile results ───
+        setProgress(98);
+
+        // Deduplicate findings by title
+        const seen = new Set();
+        const uniqueFindings = findings.filter(f => {
+          const key = f.title;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        const vulnCount = uniqueFindings.filter(f => f.severity !== 'ok').length;
+        const highest = uniqueFindings.reduce((max, f) => {
+          const order = { critical: 4, high: 3, medium: 2, low: 1, ok: 0 };
+          return order[f.severity] > order[max.severity] ? f : max;
+        }, { severity: 'ok' });
+
+        setProgress(100);
+        setStatus('Complete', 'green-500');
+        log('ok', '=== SCAN COMPLETE ===');
+        log('ok', `Vulnerabilities found: <span class="text-white">${vulnCount}</span>`);
+        log('ok', `Highest severity: <span class="${severityColor(highest.severity)}">${severityLabel(highest.severity)}</span>`);
+
+        // ─── Summary Panel ───
+        summaryBody.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Target</span>
+              <span class="text-white text-[.65rem] text-right max-w-[180px] truncate">${esc(parsed.host)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Parameters</span>
+              <span class="text-white">${parsed.paramCount}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Vulnerabilities</span>
+              <span class="text-red-400 font-bold">${vulnCount}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Risk Level</span>
+              <span class="font-bold ${severityColor(highest.severity)}">${severityLabel(highest.severity)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Column Count</span>
+              <span class="text-white">${colCount}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">WAF Detected</span>
+              <span class="${hasWaf ? 'text-amber-400' : 'text-[#22c55e]'}">${hasWaf ? 'Yes' : 'No'}</span>
+            </div>
+            <div class="pt-2 border-t border-[#1e293b] mt-2">
+              <div class="text-[.6rem] text-slate-600 uppercase tracking-wider font-bold mb-1">Affected Params</div>
+              ${paramNames.map(n => `<div class="text-white text-[.65rem]">&rarr; ${esc(n)}</div>`).join('')}
+            </div>
+          </div>
+        `;
+
+        // ─── Findings Report ───
+        if (uniqueFindings.length > 0) {
+          findingsWrapper.classList.remove('hidden');
+          findingCount.textContent = `${uniqueFindings.length} issue${uniqueFindings.length !== 1 ? 's' : ''}`;
+          findingsBody.innerHTML = uniqueFindings.map(f => `
+            <div class="finding-card ${severityClass(f.severity)} fade-in-step">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-white">${esc(f.title)}</span>
+                <span class="badge ${severityColor(f.severity)} border border-current/30 bg-transparent">${severityLabel(f.severity)}</span>
+              </div>
+              <div class="text-[.7rem] text-slate-400">${f.desc}</div>
+              <div class="mt-1.5 text-[.65rem] text-slate-500">
+                <span class="text-[#22c55e]">Evidence:</span> ${f.evidence}
+              </div>
+              <div class="mt-1 text-[.6rem] text-slate-600">
+                Parameter: <span class="text-white">${esc(f.param)}</span> &middot; Class: <span class="text-white">${esc(f.type)}</span>
+              </div>
+            </div>
+          `).join('');
+
+          // Stagger fade-in
+          document.querySelectorAll('#findingsBody .fade-in-step').forEach((el, i) => {
+            setTimeout(() => el.classList.add('visible'), i * 120);
+          });
+        }
+
+        // ─── Remediation ───
+        remediationWrapper.classList.remove('hidden');
+        remediationBody.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <span class="text-white font-bold text-sm">&#9656; Use Parameterised Queries</span>
+              <p class="text-[.72rem] mt-0.5">Replace raw string concatenation with <strong class="text-white">prepared statements</strong> (PDO, MySQLi, etc.). This separates SQL logic from data.</p>
+            </div>
+            <div>
+              <span class="text-white font-bold text-sm">&#9656; Input Validation & Sanitisation</span>
+              <p class="text-[.72rem] mt-0.5">Whitelist expected input types (e.g., integers for ID fields). Escape special characters for string inputs.</p>
+            </div>
+            <div>
+              <span class="text-white font-bold text-sm">&#9656; Least Privilege Database Accounts</span>
+              <p class="text-[.72rem] mt-0.5">The application DB user should have only <code class="text-white">SELECT</code>, <code class="text-white">INSERT</code>, <code class="text-white">UPDATE</code>, <code class="text-white">DELETE</code> on needed tables — never <code class="text-white">DROP</code>, <code class="text-white">CREATE</code>, or access to <code class="text-white">information_schema</code>.</p>
+            </div>
+            <div>
+              <span class="text-white font-bold text-sm">&#9656; Web Application Firewall</span>
+              <p class="text-[.72rem] mt-0.5">Deploy a WAF (ModSecurity, Cloudflare, AWS WAF) to block known SQLi patterns before they reach the app.</p>
+            </div>
+            <div>
+              <span class="text-white font-bold text-sm">&#9656; Error Handling</span>
+              <p class="text-[.72rem] mt-0.5">Never expose raw database errors to the client. Use custom error pages and log internally.</p>
+            </div>
+          </div>
+        `;
+
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'Start Scan';
+        isScanning = false;
+
+        // scroll to findings
+        setTimeout(() => {
+          findingsWrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 400);
+      }
+
+      // ─── Event listeners ───
+      scanBtn.addEventListener('click', runScan);
+
+      clearBtn.addEventListener('click', () => {
+        targetUrl.value = '';
+        clearOutput();
+      });
+
+      // Enter key triggers scan
+      targetUrl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runScan();
+      });
+
+      // Auto-run on load with the default URL
+      setTimeout(() => runScan(), 500);
+
+    })();
+  </script>
+</body>
+</html>

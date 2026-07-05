@@ -1,0 +1,58 @@
+/* ── Modal overlay ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open {
+  display: flex;
+}
+.modal-box {
+  background: #1e293b;
+  border-radius: 1rem;
+  width: 92vw;
+  max-width: 860px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Code/response viewport ── */
+.code-viewport {
+  overflow: auto;
+  direction: ltr;
+  text-align: left;
+  font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  background: #0f172a;
+  flex: 1;
+}
+.code-viewport::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.code-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+.code-viewport::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 3px;
+}
+
+/* ── RTL overrides for inputs ── */
+input[dir="ltr"] {
+  text-align: left;
+}
+
+/* ── Example URL button on hover ── */
+.example-url {
+  cursor: pointer;
+}
